@@ -162,7 +162,7 @@
 
 ### 环境/数据（非代码）
 
-- saas_dev 发现空库（表结构齐、数据 0 行，根因未明）：shared 仓 `DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54321/saas_dev node scripts/seed-db.mjs` 重灌完成（tenant 3 / oauth_client 4 / sys_user 5 / sys_role 4 / tenant_member 6 / tenant_member_role 6 / tenant_application 3 / sys_menu 41 / sys_role_menu 70）；live 验证 alice/dev123456+clientId=saas-console 登录通。若复发：先查 pgdata 建库时间戳与 `create-pg-databases.mjs` 执行痕迹。
+- saas_dev 发现空库（表结构齐、数据 0 行，根因未明）：shared 仓 `DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54321/saas_dev node scripts/seed-db.mjs` 重灌完成（tenant 3 / oauth_client 4 / sys_user 5 / sys_role 4 / tenant_member 6 / tenant_member_role 6 / tenant_application 3 / sys_menu 42 / sys_role_menu 72；2026-11-25 注：41/70 为种子加 sys_menu 028 行前的旧面，现行种子面 42/72）；live 验证 alice/dev123456+clientId=saas-console 登录通。若复发：先查 pgdata 建库时间戳与 `create-pg-databases.mjs` 执行痕迹（2026-11-25 起 PG log_statement=mod 已装 TRUNCATE 旅行——查 `pgdata/log/postgresql-*.log` 的 `user@db app=` 三元组定性，见记忆 saas-dev-empty-repeat-incident-2026-11-25）。
 
 ## [0.7.46] — 2026-08-27
 
