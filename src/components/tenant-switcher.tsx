@@ -41,7 +41,6 @@ export function TenantSwitcher() {
 
   const memberships = membershipsQ.data ?? [];
   const nameById = new Map((tenantsQ.data ?? []).map((t) => [t.id, t.name]));
-  const tenantKeyById = new Map((tenantsQ.data ?? []).map((t) => [t.id, t.tenantKey]));
 
   const current = memberships.find((m) => m.tenantId === currentTenantId);
 
@@ -84,18 +83,15 @@ export function TenantSwitcher() {
           .map((m) => (
             <DropdownMenuItem
               key={m.id}
+              data-testid="tenant-option"
               onSelect={() => void onSwitch(m.tenantId)}
               className="cursor-pointer"
             >
               <Building2 className="h-4 w-4 mr-2 text-slate-500" />
-              <div className="flex flex-col">
-                <span className="font-medium">
-                  {nameById.get(m.tenantId) ?? m.tenantId.slice(0, 8)}
-                </span>
-                <span className="text-xs text-slate-500 font-mono">
-                  {tenantKeyById.get(m.tenantId) ?? ""}
-                </span>
-              </div>
+              {/* 2026-11-04 人工测试反馈：下拉项只显示名称，不显示代码 */}
+              <span className="font-medium" data-testid="tenant-option-name">
+                {nameById.get(m.tenantId) ?? m.tenantId.slice(0, 8)}
+              </span>
             </DropdownMenuItem>
           ))}
       </DropdownMenuContent>

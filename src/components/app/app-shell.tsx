@@ -10,16 +10,15 @@
 import { useMemo, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
-import { KeyRound, ScrollText, LogOut, ChevronRight, Home } from "lucide-react";
+import { ChevronRight, Home } from "lucide-react";
 import { SidebarNav } from "./sidebar-nav";
-import { buildNavItems } from "./nav-items";
+import { buildNavItems, PATH_SEGMENT_LABELS } from "./nav-items";
 import { TenantSwitcher } from "@/components/tenant-switcher";
+import { AppSwitcher } from "@/components/app-switcher";
+import { UserMenu } from "@/components/user-menu";
 import { BackendBadge } from "./backend-badge";
 import { Separator } from "@/components/ui/separator";
-import { Button } from "@/components/ui/button";
 import { Toaster } from "@/components/ui/sonner";
-import { useQuery } from "@tanstack/react-query";
-import { adminTenantsListTenants } from "@/api/endpoints/admin-tenants/admin-tenants";
 import { useTenant } from "@/state/tenant-context";
 import { useSelection } from "@/state/selection-context";
 
@@ -30,33 +29,10 @@ interface Crumb {
   hint?: string;
 }
 
-const SUB_PATH_LABEL: Record<string, string> = {
-  users: "用户",
-  roles: "角色",
-  applications: "应用",
-  menus: "菜单",
-  apps: "应用",
-};
-
-// 面包屑租户名：getTenant（msw 包内嵌 fixtures）的 HTTP 替代（ADR-0012 运行时
-// import 清零）。拉一次租户列表建 id->tenant 字典；加载中/未命中显示「未知租户」。
-function useTenantMap(): Map<string, { id: string; name: string; tenantKey?: string }> {
-  const q = useQuery({
-    queryKey: ["adminTenantsListTenants", "breadcrumb"],
-    queryFn: async () => (await adminTenantsListTenants()).data.items,
-    staleTime: Infinity,
-  });
-  // 双键索引：URL 段既可能是 UUID 也可能是 tenantKey
-  const m = new Map<string, { id: string; name: string; tenantKey?: string }>();
-  for (const t of q.data ?? []) {
-    m.set(t.id, t);
-    if (t.tenantKey) m.set(t.tenantKey, t);
-  }
-  return m;
-}
-
-function useBreadcrumbs(pathname: string, fallbackTenantId: string): Crumb[] {
-  const tenantById = useTenantMap();
+// 面包屑（2026-11-04 人工测试反馈第二批：不要租户名——直接 首页 > 一级菜单 > 二级菜单，
+// 标签与侧边栏菜单同源）。参数段跳过不渲染：tenants 后的租户段、clients 后的
+// clientId 段——它们是路由参数不是菜单，原样显示反而是噪音。
+function useBreadcrumbs(pathname: string): Crumb[] {
   if (pathname === "/tenants" || pathname === "/") {
     return [{ label: "首页", to: "/tenants", icon: <Home className="h-3.5 w-3.5" /> }];
   }
@@ -67,16 +43,13 @@ function useBreadcrumbs(pathname: string, fallbackTenantId: string): Crumb[] {
   let path = "";
   for (let i = 0; i < segments.length; i++) {
     const seg = segments[i];
-    path += "/" + seg;
     const prev = i > 0 ? segments[i - 1] : null;
-    if (seg === "tenants" && i + 1 < segments.length) continue;
-    if (prev === "tenants") {
-      // 用户裁定 2026-09-11：面包屑显示租户名称，不再展示括号中的 ID
-      const tenant = tenantById.get(seg) ?? tenantById.get(fallbackTenantId);
-      crumbs.push({ label: tenant ? tenant.name : "未知租户", to: path });
-      continue;
-    }
-    crumbs.push({ label: SUB_PATH_LABEL[seg] ?? seg, to: path });
+    path += "/" + seg;
+    if (seg === "tenants" || prev === "tenants" || prev === "clients") continue;
+    // 批 14（2026-11-04 人工测试反馈）：角色下钻页只要 首页 > 租户角色——
+    // roles 后的 roleId 参数段与 menus 段都不出现
+    if (prev === "roles" || (seg === "menus" && segments[i - 2] === "roles")) continue;
+    crumbs.push({ label: PATH_SEGMENT_LABELS[seg] ?? seg, to: path });
   }
   return crumbs;
 }
@@ -88,7 +61,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { selectedTenant } = useSelection();
   const tenantForNav =
     selectedTenant.id ?? currentTenantId ?? "00000000-0000-0000-0000-000000000001";
-  const crumbs = useBreadcrumbs(pathname, tenantForNav);
+  const crumbs = useBreadcrumbs(pathname);
 
   const navItems = useMemo(() => buildNavItems(tenantForNav), [tenantForNav]);
 
@@ -97,21 +70,8 @@ export function AppShell({ children }: { children: ReactNode }) {
     router.push("/login");
   }
 
-  // 登出按钮（用户裁定 2026-09-11：移到右上角，切换租户旁）
-  const logoutButton = (
-    <Button
-      variant="ghost"
-      size="sm"
-      onClick={onLogout}
-      className="gap-2 text-slate-600 hover:text-slate-900"
-      data-testid="logout-btn"
-      data-fn="M01.F04.I06"
-    >
-      <LogOut className="h-4 w-4" />
-      登出
-    </Button>
-  );
-
+  // 登出入口（2026-11-04 人工测试反馈：独立登出按钮改为 用户菜单——图标+用户名，
+  // 下拉内含登出；见 components/user-menu.tsx）
   const footerExtras = <BackendBadge />;
 
   return (
@@ -151,8 +111,15 @@ export function AppShell({ children }: { children: ReactNode }) {
             })}
           </nav>
           <div className="flex items-center gap-3">
-            {currentTenantId && <TenantSwitcher />}
-            {logoutButton}
+            {currentTenantId && (
+              <>
+                <TenantSwitcher />
+                {/* 2026-11-04 人工测试反馈：租户切换器右侧加应用下拉框 */}
+                <AppSwitcher />
+              </>
+            )}
+            {/* 2026-11-04 人工测试反馈：登出收进用户菜单（图标+用户名下拉） */}
+            <UserMenu onLogout={onLogout} />
           </div>
         </header>
         <Separator />

@@ -34,7 +34,10 @@ const UpdateAppBody = z.object({
   autoApprove: z.boolean().optional(),
   accessTokenValidity: z.number().int().optional(),
   refreshTokenValidity: z.number().int().optional(),
-  status: z.enum(["active", "disabled"]).optional(),
+  // 批 22（2026-11-07 人工测试反馈）：原 z.enum(["active","disabled"]) 偏离契约——
+  // UpdateOAuthClientRequest.status?: int32，页面按契约发数字 → 400。对齐创建口 union
+  // （契约 int32 + 历史枚举串兼容，5.59 C-3 同款本地收紧面收敛）。
+  status: z.union([z.literal(0), z.literal(1), z.enum(["active", "disabled"])]).optional(),
 });
 
 const appFields = {
@@ -125,7 +128,8 @@ export async function PATCH(
     if (autoApprove !== undefined) patch.autoApprove = autoApprove;
     if (accessTokenValidity !== undefined) patch.accessTokenValidity = accessTokenValidity;
     if (refreshTokenValidity !== undefined) patch.refreshTokenValidity = refreshTokenValidity;
-    if (status !== undefined) patch.status = status === "active" ? 1 : 0;
+    if (status !== undefined)
+      patch.status = typeof status === "number" ? status : status === "active" ? 1 : 0;
 
     if (Object.keys(patch).length === 1) {
       return NextResponse.json({ ...existing, status: statusFromSmallint(existing.status) });

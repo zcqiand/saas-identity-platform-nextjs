@@ -33,7 +33,12 @@ import {
 import { PageHeader } from "@/components/app/page-header";
 import { ConfirmDialog } from "@/components/app/confirm-dialog";
 import { CrudDialog, type FieldDef } from "@/components/app/crud-dialog";
-import { TreeTable, TreeToggleIcon, buildTree } from "@/components/app/tree-table";
+import {
+  TreeTable,
+  TreeToggleIcon,
+  buildTree,
+  parentMenuOptions,
+} from "@/components/app/tree-table";
 import {
   Select,
   SelectContent,
@@ -46,7 +51,7 @@ import { toApiError } from "@/api/http-client";
 import { toast } from "sonner";
 
 const FIELDS: FieldDef[] = [
-  { name: "code", label: "Code", required: true, placeholder: "m-xxx" },
+  { name: "code", label: "代码", required: true, placeholder: "m-xxx" },
   { name: "name", label: "名称", required: true, placeholder: "接样管理" },
   { name: "path", label: "路径", placeholder: "receipts" },
   {
@@ -61,14 +66,14 @@ const FIELDS: FieldDef[] = [
       { value: "button", label: "操作（按钮）" },
     ],
   },
+  // 批 24 simplify：parentId 字段不再进 FIELDS——新建弹窗此前 [FIELDS, {parentId}] 出现
+  // 两个同名 select（残影 + React 重复 key）；现在三处弹窗统一显式追加这一份。
   {
-    name: "parentId",
-    label: "父菜单",
-    type: "select",
-    options: [],
-    placeholder: "（无，顶级）",
+    name: "sortOrder",
+    label: "排序",
+    type: "number",
+    defaultValue: 0,
   },
-  { name: "sortOrder", label: "排序", type: "number", defaultValue: 0 },
   {
     name: "status",
     label: "状态",
@@ -81,6 +86,21 @@ const FIELDS: FieldDef[] = [
     ],
   },
 ];
+
+/** 父菜单 FieldDef 工厂（批 24 simplify：options 统一走 tree-table.parentMenuOptions，
+ * excludeId 排除自身，防把自己挂成自己的父级） */
+function makeParentMenuField(
+  rows: Array<{ id: string; depth: number; title?: string; path?: string }>,
+  excludeId?: string,
+): FieldDef {
+  return {
+    name: "parentId",
+    label: "父菜单",
+    type: "select",
+    defaultValue: "",
+    options: parentMenuOptions(rows, excludeId),
+  };
+}
 
 const EDIT_FIELDS = FIELDS.filter((f) => f.name !== "code");
 
@@ -152,7 +172,7 @@ export default function MenuTreePage({ params }: { params: Promise<{ clientId: s
           code: String(values.code ?? "").trim(),
           name: String(values.name ?? "").trim(),
           path: (values.path as string) || undefined,
-          type: values.type as "group" | "page" | "action",
+          type: values.type as "directory" | "menu" | "button",
           parentId,
           sortOrder: Number(values.sortOrder ?? 0),
           status: Number(values.status ?? 1),
@@ -175,7 +195,7 @@ export default function MenuTreePage({ params }: { params: Promise<{ clientId: s
         data: {
           name: values.name as string,
           path: (values.path as string) || undefined,
-          type: values.type as "group" | "page" | "action",
+          type: values.type as "directory" | "menu" | "button",
           sortOrder: Number(values.sortOrder ?? 0),
           status: Number(values.status ?? 1),
         } as unknown as UpdateSysMenuRequest,
@@ -304,7 +324,8 @@ export default function MenuTreePage({ params }: { params: Promise<{ clientId: s
                     </TableCell>
                     <TableCell>
                       <span className="inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 text-xs text-slate-700">
-                        {r.type === "directory" ? "目录" : r.type === "button" ? "按钮" : "菜单"}
+                        {/* 批 22（2026-11-07 人工测试反馈）：契约 directory/menu/button → 分组/页面/操作 */}
+                        {r.type === "directory" ? "分组" : r.type === "button" ? "操作" : "页面"}
                       </span>
                     </TableCell>
                     <TableCell>
@@ -351,22 +372,7 @@ export default function MenuTreePage({ params }: { params: Promise<{ clientId: s
         open={createOpen}
         onOpenChange={setCreateOpen}
         title="新建菜单"
-        fields={[
-          ...FIELDS,
-          {
-            name: "parentId",
-            label: "父菜单",
-            type: "select",
-            options: [
-              { value: "", label: "（无，顶级）" },
-              ...rowsForSelect.map((m) => ({
-                value: m.id,
-                label: `${"  ".repeat(m.depth)}${menuCode(m)} · ${menuName(m)}`,
-              })),
-            ],
-            defaultValue: "",
-          },
-        ]}
+        fields={[...FIELDS, makeParentMenuField(rowsForSelect)]}
         submitText="创建"
         loading={createMut.isPending}
         onSubmit={onCreate}
@@ -376,22 +382,7 @@ export default function MenuTreePage({ params }: { params: Promise<{ clientId: s
         open={Boolean(editTarget)}
         onOpenChange={(o) => !o && setEditTarget(null)}
         title="编辑菜单"
-        fields={EDIT_FIELDS.map((f) =>
-          f.name === "parentId"
-            ? {
-                ...f,
-                options: [
-                  { value: "", label: "（无，顶级）" },
-                  ...rowsForSelect
-                    .filter((m) => m.id !== editTarget?.id)
-                    .map((m) => ({
-                      value: m.id,
-                      label: `${"  ".repeat(m.depth)}${menuCode(m)} · ${menuName(m)}`,
-                    })),
-                ],
-              }
-            : f,
-        )}
+        fields={[...EDIT_FIELDS, makeParentMenuField(rowsForSelect, editTarget?.id)]}
         initialValues={
           editTarget
             ? {
@@ -413,22 +404,7 @@ export default function MenuTreePage({ params }: { params: Promise<{ clientId: s
         onOpenChange={(o) => !o && setMoveTarget(null)}
         title={`移动菜单：${moveTarget ? menuCode(moveTarget) : ""}`}
         description="选择新的父级菜单。无父级 = 顶级。"
-        fields={[
-          {
-            name: "parentId",
-            label: "父菜单",
-            type: "select",
-            options: [
-              { value: "", label: "（无，顶级）" },
-              ...rowsForSelect
-                .filter((m) => m.id !== moveTarget?.id)
-                .map((m) => ({
-                  value: m.id,
-                  label: `${"  ".repeat(m.depth)}${menuCode(m)} · ${menuName(m)}`,
-                })),
-            ],
-          },
-        ]}
+        fields={[makeParentMenuField(rowsForSelect, moveTarget?.id)]}
         submitText="移动"
         loading={moveMut.isPending}
         initialValues={moveTarget ? { parentId: moveTarget.parentId ?? "" } : undefined}

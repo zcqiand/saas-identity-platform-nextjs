@@ -125,6 +125,34 @@ export function buildTree<T extends { id: string; parentId?: string | null; sort
   return roots;
 }
 
+/** 批 22（2026-11-07 人工测试反馈）：父菜单下拉树形选项文案——全角空格缩进 + └─ 引导。
+ * 用全角空格（U+3000）因为普通空格会被 HTML 折叠，缩进看不见 = 平铺（事故现场）。
+ * 放公共模块：App Router 页面文件禁止具名导出（L3 next 类型门）。 */
+export function treeOptionLabel(m: {
+  depth: number;
+  title?: string;
+  path?: string;
+  id: string;
+}): string {
+  const name = m.title ?? m.path ?? m.id;
+  return m.depth <= 0 ? name : `${"　".repeat(m.depth)}└─ ${name}`;
+}
+
+/** 批 24 simplify：父菜单下拉完整选项数组——顶级占位（无，顶级）+ 树形缩进项。
+ * 菜单页三处（新建/编辑/移动）此前各拼一份同形数组 + 各自 exclude 过滤，收敛至此。
+ * rows 须是 flattenVisibleForSelect 式的「带 depth 的扁平视图」。 */
+export function parentMenuOptions(
+  rows: Array<{ id: string; depth: number; title?: string; path?: string }>,
+  excludeId?: string,
+): Array<{ value: string; label: string }> {
+  return [
+    { value: "", label: "（无，顶级）" },
+    ...rows
+      .filter((m) => m.id !== excludeId)
+      .map((m) => ({ value: m.id, label: treeOptionLabel(m) })),
+  ];
+}
+
 /** Toggle 图标组件（让调用方不用每次 import lucide） */
 export function TreeToggleIcon({ expanded, className }: { expanded: boolean; className?: string }) {
   return expanded ? (

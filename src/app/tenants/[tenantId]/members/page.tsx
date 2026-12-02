@@ -3,18 +3,17 @@
 // M01.F01 — tenant-scoped 用户列表（CRUD）
 // @entry M00.F02.I01 — 成员列表（本页表格，tenantMembersListTenantUsers）
 // @entry M00.F02.I02 — 创建成员（「创建成员」弹窗，createTenantUser）
-// @entry M00.F02.I06 — 邀请成员（「邀请成员」弹窗，tenantMembersInviteTenantUser）
 
-import { use, useState } from "react";
+import { use, useState, useDeferredValue } from "react";
 import Link from "next/link";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAdminTenantsGetTenant } from "@/api/endpoints/admin-tenants/admin-tenants";
+import { useAdminUsersListSysUsers } from "@/api/endpoints/admin-users/admin-users";
 import {
   tenantMembersChangeTenantUserStatus,
   useTenantMembersAssignTenantMemberRoles,
   useTenantMembersCreateTenantUser,
   useTenantMembersDeleteTenantUser,
-  useTenantMembersInviteTenantUser,
   useTenantMembersListTenantUsers,
   useTenantMembersUpdateTenantUser,
 } from "@/api/endpoints/tenant-members/tenant-members";
@@ -76,35 +75,49 @@ import { LoadingState } from "@/components/app/loading-state";
 import { StatusBadge } from "@/components/app/status-badge";
 import { ConfirmDialog } from "@/components/app/confirm-dialog";
 import { CrudDialog, type FieldDef } from "@/components/app/crud-dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
 import { toApiError } from "@/api/http-client";
 import { toast } from "sonner";
 
-const FIELDS: FieldDef[] = [
-  { name: "username", label: "用户名", required: true, placeholder: "alice" },
+// 批 18（2026-11-05 人裁）：添加成员 = 搜索选人不建用户——FIELDS 表单删除
+// （批 17 初始密码字段随之退役，本页不再创建 sys_user）。
+// 编辑态表单：username 是身份字段不可改；password 只在创建时设置（契约 PATCH 仅 email，
+// 密码变更走注册/重置流程，本页不提供）——都不进编辑表单
+const EDIT_FIELDS: FieldDef[] = [
   { name: "email", label: "邮箱", required: true, placeholder: "alice@acme.io" },
   {
     name: "status",
     label: "状态",
     type: "select",
     required: true,
-    defaultValue: "invited",
+    // 2026-11-04 人工测试反馈（批 13）：成员状态只提供 启用/停用 两态
+    defaultValue: "active",
     options: [
       { value: "active", label: "启用" },
-      { value: "invited", label: "已邀请" },
-      { value: "suspended", label: "暂停" },
       { value: "disabled", label: "停用" },
     ],
   },
 ];
 
-const EDIT_FIELDS = FIELDS.filter((f) => f.name !== "username");
+// listSysUsers 候选行（契约 SysUser 无 password 字段）
+interface CandidateUser {
+  id: string;
+  username: string;
+  email?: string | null;
+  status: string;
+}
 
-// I06 邀请成员：契约 InviteTenantUserBody {email?, mobile?}——后端语义=新建
-// status=invited 的 sys_user、username 取邮箱前缀（react UserListPage 同款）。
-const INVITE_FIELDS: FieldDef[] = [
-  { name: "email", label: "邮箱", required: true, placeholder: "alice@acme.io" },
-  { name: "mobile", label: "手机号", placeholder: "13800000000" },
-];
+// 批 13：列表徽章只呈现 启用/停用 两态（存量 invited/suspended 等一并显示 停用；
+// 契约枚举不动，纯展示面收敛）。批 24 simplify：7 键全同值 map 收敛为 status 归一
+// （非 active 一律按 disabled 渲染），labels 只需覆盖 disabled→停用（默认是 已禁用）。
 
 export default function UserListPage({ params }: { params: Promise<{ tenantId: string }> }) {
   const { tenantId } = use(params);
@@ -120,19 +133,38 @@ export default function UserListPage({ params }: { params: Promise<{ tenantId: s
   const usersQ = useTenantMembersListTenantUsers(tenantId);
   const rolesQ = useTenantRolesListSysRoles(tenantId, { clientId: "" } as never);
   const createMut = useTenantMembersCreateTenantUser();
-  const inviteMut = useTenantMembersInviteTenantUser();
   const updateMut = useTenantMembersUpdateTenantUser();
   const deleteMut = useTenantMembersDeleteTenantUser();
   const roleAssignMut = useTenantMembersAssignTenantMemberRoles();
 
   const [createOpen, setCreateOpen] = useState(false);
-  const [inviteOpen, setInviteOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [picked, setPicked] = useState<CandidateUser | null>(null);
   const [editTarget, setEditTarget] = useState<MemberUserRow | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<MemberUserRow | null>(null);
   const [roleTarget, setRoleTarget] = useState<MemberUserRow | null>(null);
 
+  // 批 24 simplify：搜索值防抖——逐键更新 queryKey 会让 listSysUsers 每键发一次请求
+  // （useDeferredValue 让输入保持跟手，查询值在空闲帧合并后才变）。
+  const deferredSearchQuery = useDeferredValue(searchQuery);
+
+  // 批 18：候选 = 平台级用户模糊搜索（listSysUsers，username/email contains 大小写不敏感）
+  const candidatesQ = useAdminUsersListSysUsers(
+    { query: deferredSearchQuery || undefined, page: 0, pageSize: 20 },
+    { query: { enabled: createOpen } },
+  );
+
   // ADR-0029 双形态兼容：嵌套 TenantMemberView（aspnetcore）与扁平 User（msw/nextjs）都归一化
   const users = (usersQ.data?.data?.items ?? []).map(normalizeMemberRow);
+  const candidates = (candidatesQ.data?.data?.items ?? []) as unknown as CandidateUser[];
+  // 已在租户判定（username/email 任一命中，大小写不敏感）——列表页大小（≤20 行），
+  // 直接重算比无效 memo（users 每渲染都是新数组，memo 永不命中）更诚实
+  const memberKeys = new Set(
+    users.flatMap((u) => [u.username.toLowerCase(), u.email?.toLowerCase()]),
+  );
+  const isMember = (c: CandidateUser) =>
+    memberKeys.has(c.username.toLowerCase()) ||
+    (!!c.email && memberKeys.has(c.email.toLowerCase()));
   // SysRole 契约：roleCode/roleName（不是 code/name）
   const roles = (rolesQ.data?.data?.items ?? []) as Array<{
     id: string;
@@ -140,37 +172,34 @@ export default function UserListPage({ params }: { params: Promise<{ tenantId: s
     roleName: string;
   }>;
 
-  async function onCreate(values: Record<string, unknown>) {
+  // 批 18：选中候选 → POST /members 挂关系（重建即复用语义，只传 username/email
+  // ——本页不再创建 sys_user，无 password/status 可传）
+  async function onPickConfirm() {
+    if (!picked) return;
     try {
       await createMut.mutateAsync({
         tenantId,
-        data: values as unknown as CreateSysUserRequest,
+        data: {
+          username: picked.username,
+          email: picked.email ?? undefined,
+        } as unknown as CreateSysUserRequest,
       });
-      setCreateOpen(false);
+      closeCreateDialog();
       usersQ.refetch();
-      toast.success("用户已创建");
+      toast.success("成员已添加");
     } catch (err) {
-      toast.error(`创建失败：${toApiError(err).message}`);
+      toast.error(`添加失败：${toApiError(err).message}`);
     }
   }
 
-  // I06：后端返邀请记录（新建 invited 用户，username=邮箱前缀），无邀请链接展示面
-  async function onInvite(values: Record<string, unknown>) {
-    try {
-      await inviteMut.mutateAsync({
-        tenantId,
-        data: {
-          email: String(values.email ?? "").trim(),
-          mobile: String(values.mobile ?? "").trim() || undefined,
-        },
-      });
-      setInviteOpen(false);
-      usersQ.refetch();
-      toast.success("邀请已发送");
-    } catch (err) {
-      toast.error(`邀请失败：${toApiError(err).message}`);
-    }
+  function closeCreateDialog() {
+    setCreateOpen(false);
+    setSearchQuery("");
+    setPicked(null);
   }
+
+  // I06 邀请成员 2026-11-04 人裁退役：本仓不再提供邀请入口（mirror 行已标废弃）；
+  // invited 枚举仍被 /status 专职端点与存量数据保留，但本页表单只提供 启用/停用 两态。
 
   async function onUpdate(values: Record<string, unknown>) {
     if (!editTarget) return;
@@ -219,37 +248,34 @@ export default function UserListPage({ params }: { params: Promise<{ tenantId: s
       await deleteMut.mutateAsync({ tenantId, userId: deleteTarget.id });
       setDeleteTarget(null);
       usersQ.refetch();
-      toast.success("用户已删除");
+      toast.success("成员已移除");
     } catch (err) {
-      toast.error(`删除失败：${toApiError(err).message}`);
+      toast.error(`移除失败：${toApiError(err).message}`);
     }
   }
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title="用户管理"
-        description={`${tenantLabel} 的所有用户`}
+        title="租户成员"
+        description={`${tenantLabel} 的所有成员`}
         actions={
           <>
             <Button data-fn="M01.F04.I03" onClick={() => setCreateOpen(true)}>
-              创建成员
-            </Button>
-            <Button variant="outline" data-fn="M00.F02.I06" onClick={() => setInviteOpen(true)}>
-              邀请成员
+              添加成员
             </Button>
           </>
         }
       />
       <Card>
         <CardHeader>
-          <CardTitle>用户列表 ({users.length})</CardTitle>
+          <CardTitle>租户成员列表 ({users.length})</CardTitle>
         </CardHeader>
         <CardContent className="px-0">
           {usersQ.isPending ? (
             <LoadingState />
           ) : users.length === 0 ? (
-            <EmptyState title="还没有用户" description="邀请第一个用户加入租户" />
+            <EmptyState title="还没有成员" description="添加第一个成员加入租户" />
           ) : (
             <Table>
               <TableHeader>
@@ -267,7 +293,10 @@ export default function UserListPage({ params }: { params: Promise<{ tenantId: s
                     <TableCell className="font-medium">{u.username}</TableCell>
                     <TableCell className="text-slate-500">{u.email}</TableCell>
                     <TableCell>
-                      <StatusBadge status={u.status} />
+                      <StatusBadge
+                        status={u.status === "active" ? "active" : "disabled"}
+                        labels={{ disabled: "停用" }}
+                      />
                     </TableCell>
                     <TableCell>
                       <span className="text-xs text-slate-500">{(u.roleIds ?? []).length} 项</span>
@@ -296,7 +325,7 @@ export default function UserListPage({ params }: { params: Promise<{ tenantId: s
                         className="text-red-600 hover:text-red-700"
                         onClick={() => setDeleteTarget(u)}
                       >
-                        删除
+                        移除成员
                       </Button>
                     </TableCell>
                   </TableRow>
@@ -307,27 +336,75 @@ export default function UserListPage({ params }: { params: Promise<{ tenantId: s
         </CardContent>
       </Card>
 
-      <CrudDialog
+      {/* 批 18（2026-11-05 人裁）：添加成员 = 搜索选人，不创建用户——
+          搜索框（username/email contains）+ 候选列表（已在租户置灰）+ 确认挂关系 */}
+      <Dialog
         open={createOpen}
-        onOpenChange={setCreateOpen}
-        title="创建成员"
-        description="向租户添加一个新用户。"
-        fields={FIELDS}
-        submitText="创建"
-        loading={createMut.isPending}
-        onSubmit={onCreate}
-      />
-
-      <CrudDialog
-        open={inviteOpen}
-        onOpenChange={setInviteOpen}
-        title="邀请成员"
-        description="生成 7 天有效邀请并发送邮件（新成员以已邀请状态加入）。"
-        fields={INVITE_FIELDS}
-        submitText="邀请"
-        loading={inviteMut.isPending}
-        onSubmit={onInvite}
-      />
+        onOpenChange={(o) => {
+          if (o) setCreateOpen(true);
+          else closeCreateDialog();
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>添加成员</DialogTitle>
+            <DialogDescription>从平台已有用户中选择（不创建新用户）。</DialogDescription>
+          </DialogHeader>
+          <Input
+            data-testid="member-search-input"
+            placeholder="输入用户名或邮箱搜索"
+            value={searchQuery}
+            onChange={(e) => {
+              setSearchQuery(e.target.value);
+              setPicked(null);
+            }}
+          />
+          <div className="max-h-64 overflow-y-auto rounded border" data-testid="member-search-list">
+            {candidatesQ.isPending ? (
+              <p className="p-3 text-sm text-slate-500">搜索中…</p>
+            ) : candidates.length === 0 ? (
+              <p className="p-3 text-sm text-slate-500">
+                未找到匹配用户（本页面只添加已有用户，不创建新用户）
+              </p>
+            ) : (
+              candidates.map((c) => {
+                const inTenant = isMember(c);
+                return (
+                  <button
+                    key={c.id}
+                    type="button"
+                    data-testid={`member-search-option[${c.id}]`}
+                    disabled={inTenant}
+                    onClick={() => setPicked(c)}
+                    className={`flex w-full items-center justify-between px-3 py-2 text-left text-sm ${
+                      picked?.id === c.id ? "bg-primary/10" : "hover:bg-muted"
+                    } ${inTenant ? "cursor-not-allowed opacity-50" : ""}`}
+                  >
+                    <span>
+                      <span className="font-medium">{c.username}</span>
+                      <span className="ml-2 text-xs text-slate-500">{c.email}</span>
+                    </span>
+                    {inTenant && <span className="text-xs text-amber-600">已在租户中</span>}
+                  </button>
+                );
+              })
+            )}
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={closeCreateDialog}>
+              取消
+            </Button>
+            <Button
+              data-fn="M01.F04.I03"
+              data-testid="member-pick-confirm"
+              disabled={!picked || createMut.isPending}
+              onClick={onPickConfirm}
+            >
+              {createMut.isPending ? "添加中…" : "添加"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <CrudDialog
         open={Boolean(editTarget)}
@@ -350,7 +427,8 @@ export default function UserListPage({ params }: { params: Promise<{ tenantId: s
             name: "roleIds",
             label: "角色（多选）",
             type: "select",
-            options: roles.map((r) => ({ value: r.id, label: `${r.roleCode} · ${r.roleName}` })),
+            // 2026-11-04 人工测试反馈（批 11）：选项只显示角色名称，不显示角色代码
+            options: roles.map((r) => ({ value: r.id, label: r.roleName })),
           },
         ]}
         submitText="保存角色"
@@ -372,7 +450,7 @@ export default function UserListPage({ params }: { params: Promise<{ tenantId: s
                       onChange(Array.from(next));
                     }}
                   />
-                  <span className="font-mono text-xs">{r.roleCode}</span>
+                  {/* 批 11：只显角色名称（roleCode 不再拼接显示） */}
                   <span>{r.roleName}</span>
                 </label>
               );
@@ -385,9 +463,9 @@ export default function UserListPage({ params }: { params: Promise<{ tenantId: s
       <ConfirmDialog
         open={Boolean(deleteTarget)}
         onOpenChange={(o) => !o && setDeleteTarget(null)}
-        title={`删除用户「${deleteTarget?.username ?? ""}？`}
-        description="用户删除后不可恢复，已分配的关联角色也会一并解除。"
-        confirmText="删除"
+        title={`移除成员「${deleteTarget?.username ?? ""}？`}
+        description="成员移除后不可恢复，已分配的关联角色也会一并解除。"
+        confirmText="移除"
         destructive
         loading={deleteMut.isPending}
         onConfirm={confirmDelete}

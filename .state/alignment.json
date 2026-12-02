@@ -3,10 +3,10 @@
   "project": "saas-identity-platform-nextjs",
   "functions": {
     "modules": 3,
-    "features": 13,
+    "features": 14,
     "items": 55
   },
-  "warnings_total": 116,
+  "warnings_total": 90,
   "warnings": {
     "已上线但无设计映射": [
       "M00.F01.I01",
@@ -26,19 +26,21 @@
       "M00.F03.I03",
       "M00.F03.I04",
       "M00.F03.I05",
-      "M00.F04.I01",
+      "M00.F04.I02",
       "M00.F04.I03",
       "M00.F04.I04",
       "M00.F05.I01",
       "M00.F05.I02",
       "M00.F05.I03",
       "M00.F05.I04",
+      "M01.F01.I01",
       "M01.F02.I01",
+      "M01.F03.I01",
       "M01.F03.I02",
       "M01.F04.I01",
-      "M01.F04.I02",
       "M01.F04.I03",
       "M01.F04.I06",
+      "M01.F05.I01",
       "M04.F01.I01",
       "M04.F01.I02",
       "M04.F01.I03",
@@ -48,7 +50,6 @@
       "M04.F02.I01",
       "M04.F03.I01",
       "M04.F03.I02",
-      "M04.F03.I03",
       "M04.F04.I01",
       "M04.F04.I02",
       "M04.F04.I03",
@@ -62,17 +63,13 @@
       "M00.F01.I03",
       "M00.F01.I04",
       "M00.F01.I05",
-      "M00.F02.I06",
       "M00.F02.I08",
-      "M00.F04.I01",
       "M01.F02.I01",
-      "M01.F04.I02",
       "M01.F04.I03",
       "M04.F01.I03",
       "M04.F01.I04",
       "M04.F01.I05",
       "M04.F02.I01",
-      "M04.F03.I03",
       "M04.F04.I03",
       "M04.F04.I04",
       "M04.F04.I05",
@@ -85,31 +82,16 @@
       "M00.F01.I03",
       "M00.F01.I04",
       "M00.F01.I05",
-      "M00.F02.I01",
-      "M00.F02.I02",
-      "M00.F02.I03",
-      "M00.F02.I04",
-      "M00.F02.I05",
-      "M00.F02.I06",
-      "M00.F02.I08",
       "M00.F03.I01",
       "M00.F03.I02",
       "M00.F03.I03",
       "M00.F03.I04",
       "M00.F03.I05",
-      "M00.F04.I01",
+      "M00.F04.I02",
       "M00.F04.I03",
       "M00.F04.I04",
-      "M00.F05.I01",
-      "M00.F05.I02",
-      "M00.F05.I03",
-      "M00.F05.I04",
-      "M01.F02.I01",
-      "M01.F03.I02",
-      "M01.F04.I01",
-      "M01.F04.I02",
       "M01.F04.I03",
-      "M01.F04.I06",
+      "M01.F05.I01",
       "M04.F01.I01",
       "M04.F01.I02",
       "M04.F01.I03",
@@ -117,22 +99,10 @@
       "M04.F01.I05",
       "M04.F01.I06",
       "M04.F02.I01",
-      "M04.F04.I01",
       "M04.F04.I02",
       "M04.F04.I03",
       "M04.F04.I04",
-      "M04.F04.I05",
-      "M04.F04.I06",
-      "M04.F04.I07",
-      "M04.F04.I08"
-    ],
-    "开发中但无需求文档引用": [
-      "M00.F04.I02",
-      "M01.F01.I01",
-      "M01.F03.I01"
-    ],
-    "开发中但代码里无 UI 入口(用户还点不到)": [
-      "M01.F01.I01"
+      "M04.F04.I05"
     ]
   },
   "unreachable_shipped": [],
@@ -202,12 +172,16 @@
       "status": "已上线",
       "type": "接口",
       "requirements": [],
-      "flows": [],
+      "flows": [
+        "docs\\design\\flow-function-map.md"
+      ],
       "designs": [],
       "tests": [
+        "output\\saas-identity-platform-contract-test\\tests\\admin-users-search.test.ts:1121 (path)",
         "output\\saas-identity-platform-contract-test\\tests\\tenant-members-read.test.ts:1021 (path)",
         "output\\saas-identity-platform-contract-test\\tests\\tenant-members-read.test.ts:2597 (path)",
-        "output\\saas-identity-platform-contract-test\\tests\\tenant-members-write-2.test.ts:1324 (path)",
+        "output\\saas-identity-platform-contract-test\\tests\\tenant-members-relink.test.ts:1201 (path)",
+        "output\\saas-identity-platform-contract-test\\tests\\tenant-members-write-2.test.ts:1396 (path)",
         "output\\saas-identity-platform-contract-test\\tests\\tenant-members-write.test.ts:987 (path)"
       ],
       "entry": [
@@ -219,12 +193,16 @@
       "status": "已上线",
       "type": "接口",
       "requirements": [],
-      "flows": [],
+      "flows": [
+        "docs\\design\\flow-function-map.md"
+      ],
       "designs": [],
       "tests": [
+        "output\\saas-identity-platform-contract-test\\tests\\admin-users-search.test.ts:1121 (path)",
         "output\\saas-identity-platform-contract-test\\tests\\tenant-members-read.test.ts:1021 (path)",
         "output\\saas-identity-platform-contract-test\\tests\\tenant-members-read.test.ts:2597 (path)",
-        "output\\saas-identity-platform-contract-test\\tests\\tenant-members-write-2.test.ts:1324 (path)",
+        "output\\saas-identity-platform-contract-test\\tests\\tenant-members-relink.test.ts:1201 (path)",
+        "output\\saas-identity-platform-contract-test\\tests\\tenant-members-write-2.test.ts:1396 (path)",
         "output\\saas-identity-platform-contract-test\\tests\\tenant-members-write.test.ts:987 (path)"
       ],
       "entry": [
@@ -236,7 +214,9 @@
       "status": "已上线",
       "type": "接口",
       "requirements": [],
-      "flows": [],
+      "flows": [
+        "docs\\design\\flow-function-map.md"
+      ],
       "designs": [],
       "tests": [
         "output\\saas-identity-platform-contract-test\\tests\\tenant-members-read.test.ts:3771 (path)"
@@ -250,7 +230,9 @@
       "status": "已上线",
       "type": "接口",
       "requirements": [],
-      "flows": [],
+      "flows": [
+        "docs\\design\\flow-function-map.md"
+      ],
       "designs": [],
       "tests": [
         "output\\saas-identity-platform-contract-test\\tests\\tenant-members-read.test.ts:3771 (path)"
@@ -264,7 +246,9 @@
       "status": "已上线",
       "type": "接口",
       "requirements": [],
-      "flows": [],
+      "flows": [
+        "docs\\design\\flow-function-map.md"
+      ],
       "designs": [],
       "tests": [
         "output\\saas-identity-platform-contract-test\\tests\\tenant-members-read.test.ts:3771 (path)"
@@ -277,20 +261,26 @@
       "name": "邀请成员",
       "status": "已上线",
       "type": "接口",
-      "requirements": [],
-      "flows": [],
+      "requirements": [
+        "docs\\requirements\\REQ-2026-038-console-ga-and-user-admin.md"
+      ],
+      "flows": [
+        "docs\\design\\flow-function-map.md"
+      ],
       "designs": [],
-      "tests": [],
-      "entry": [
-        "src/app/tenants/[tenantId]/members/page.tsx"
-      ]
+      "tests": [
+        "output\\saas-identity-platform-contract-test\\tests\\tenant-members-write-2.test.ts:8595 (annot)"
+      ],
+      "entry": []
     },
     "M00.F02.I07": {
       "name": "接受邀请",
       "status": "规划",
       "type": "接口",
       "requirements": [],
-      "flows": [],
+      "flows": [
+        "docs\\design\\flow-function-map.md"
+      ],
       "designs": [],
       "tests": [],
       "entry": []
@@ -300,7 +290,9 @@
       "status": "已上线",
       "type": "接口",
       "requirements": [],
-      "flows": [],
+      "flows": [
+        "docs\\design\\flow-function-map.md"
+      ],
       "designs": [],
       "tests": [],
       "entry": []
@@ -374,8 +366,8 @@
       ]
     },
     "M00.F04.I01": {
-      "name": "权限矩阵绑定",
-      "status": "已上线",
+      "name": "~~权限矩阵绑定~~",
+      "status": "已废弃",
       "type": "接口",
       "requirements": [],
       "flows": [],
@@ -385,9 +377,11 @@
     },
     "M00.F04.I02": {
       "name": "角色已授权菜单查询",
-      "status": "开发中",
+      "status": "已上线",
       "type": "接口",
-      "requirements": [],
+      "requirements": [
+        "docs\\requirements\\REQ-2026-038-console-ga-and-user-admin.md"
+      ],
       "flows": [],
       "designs": [],
       "tests": [
@@ -436,7 +430,9 @@
       "status": "已上线",
       "type": "接口",
       "requirements": [],
-      "flows": [],
+      "flows": [
+        "docs\\design\\flow-function-map.md"
+      ],
       "designs": [],
       "tests": [
         "output\\saas-identity-platform-contract-test\\tests\\tenant-applications.test.ts:1156 (path)",
@@ -450,7 +446,9 @@
       "status": "已上线",
       "type": "接口",
       "requirements": [],
-      "flows": [],
+      "flows": [
+        "docs\\design\\flow-function-map.md"
+      ],
       "designs": [],
       "tests": [
         "output\\saas-identity-platform-contract-test\\tests\\tenant-applications.test.ts:1156 (path)",
@@ -466,7 +464,9 @@
       "status": "已上线",
       "type": "接口",
       "requirements": [],
-      "flows": [],
+      "flows": [
+        "docs\\design\\flow-function-map.md"
+      ],
       "designs": [],
       "tests": [
         "output\\saas-identity-platform-contract-test\\tests\\tenant-applications.test.ts:259 (annot)",
@@ -481,7 +481,9 @@
       "status": "已上线",
       "type": "接口",
       "requirements": [],
-      "flows": [],
+      "flows": [
+        "docs\\design\\flow-function-map.md"
+      ],
       "designs": [],
       "tests": [
         "output\\saas-identity-platform-contract-test\\tests\\tenant-applications.test.ts:289 (annot)",
@@ -493,10 +495,14 @@
     },
     "M01.F01.I01": {
       "name": "当前用户 whoami",
-      "status": "开发中",
+      "status": "已上线",
       "type": "查询",
-      "requirements": [],
-      "flows": [],
+      "requirements": [
+        "docs\\requirements\\REQ-2026-038-console-ga-and-user-admin.md"
+      ],
+      "flows": [
+        "docs\\design\\flow-function-map.md"
+      ],
       "designs": [],
       "tests": [
         "output\\saas-identity-platform-contract-test\\tests\\me.test.ts:670 (path)",
@@ -504,14 +510,18 @@
         "output\\saas-identity-platform-contract-test\\tests\\path.test.ts:1072 (path)",
         "output\\saas-identity-platform-contract-test\\tests\\path.test.ts:1117 (path)"
       ],
-      "entry": []
+      "entry": [
+        "src/app/api/v1/me/route.ts"
+      ]
     },
     "M01.F02.I01": {
       "name": "分配角色",
       "status": "已上线",
       "type": "接口",
       "requirements": [],
-      "flows": [],
+      "flows": [
+        "docs\\design\\flow-function-map.md"
+      ],
       "designs": [],
       "tests": [],
       "entry": [
@@ -520,10 +530,14 @@
     },
     "M01.F03.I01": {
       "name": "列出我的租户成员关系",
-      "status": "开发中",
+      "status": "已上线",
       "type": "查询",
-      "requirements": [],
-      "flows": [],
+      "requirements": [
+        "docs\\requirements\\REQ-2026-038-console-ga-and-user-admin.md"
+      ],
+      "flows": [
+        "docs\\design\\flow-function-map.md"
+      ],
       "designs": [],
       "tests": [
         "output\\saas-identity-platform-contract-test\\tests\\me-tenants.test.ts:19 (path)",
@@ -538,7 +552,9 @@
       "status": "已上线",
       "type": "接口",
       "requirements": [],
-      "flows": [],
+      "flows": [
+        "docs\\design\\flow-function-map.md"
+      ],
       "designs": [],
       "tests": [
         "output\\saas-identity-platform-contract-test\\tests\\me-switch.test.ts:2224 (path)",
@@ -547,11 +563,13 @@
       "entry": []
     },
     "M01.F04.I01": {
-      "name": "密码登录 API",
+      "name": "密码登录",
       "status": "已上线",
       "type": "接口",
       "requirements": [],
-      "flows": [],
+      "flows": [
+        "docs\\design\\flow-function-map.md"
+      ],
       "designs": [],
       "tests": [
         "output\\saas-identity-platform-contract-test\\tests\\auth.test.ts:1274 (path)",
@@ -561,8 +579,8 @@
       "entry": []
     },
     "M01.F04.I02": {
-      "name": "失败锁定",
-      "status": "已上线",
+      "name": "~~失败锁定~~",
+      "status": "已废弃",
       "type": "接口",
       "requirements": [],
       "flows": [],
@@ -604,21 +622,23 @@
       "entry": []
     },
     "M01.F04.I06": {
-      "name": "登出（本地清理）",
+      "name": "登出（本地清理 + 全局 SSO）",
       "status": "已上线",
       "type": "接口",
       "requirements": [],
-      "flows": [],
+      "flows": [
+        "docs\\design\\flow-function-map.md"
+      ],
       "designs": [],
       "tests": [
         "output\\saas-identity-platform-contract-test\\tests\\auth.test.ts:3965 (path)"
       ],
       "entry": [
-        "src/components/app/app-shell.tsx"
+        "src/components/user-menu.tsx"
       ]
     },
     "M01.F04.I07": {
-      "name": "登出（全局 SSO）",
+      "name": "~~登出（全局 SSO）~~",
       "status": "已废弃",
       "type": "接口",
       "requirements": [],
@@ -626,6 +646,22 @@
       "designs": [],
       "tests": [],
       "entry": []
+    },
+    "M01.F05.I01": {
+      "name": "用户列表（平台级）",
+      "status": "已上线",
+      "type": "查询",
+      "requirements": [],
+      "flows": [],
+      "designs": [],
+      "tests": [
+        "output\\saas-identity-platform-contract-test\\tests\\admin-users-search.test.ts:1205 (path)",
+        "output\\saas-identity-platform-contract-test\\tests\\admin-users-search.test.ts:1348 (path)",
+        "output\\saas-identity-platform-contract-test\\tests\\admin-users-search.test.ts:151 (path)"
+      ],
+      "entry": [
+        "src/app/admin/users/page.tsx"
+      ]
     },
     "M04.F01.I01": {
       "name": "OAuth 应用列表",
@@ -717,7 +753,9 @@
       "status": "已上线",
       "type": "接口",
       "requirements": [],
-      "flows": [],
+      "flows": [
+        "docs\\design\\flow-function-map.md"
+      ],
       "designs": [],
       "tests": [
         "output\\saas-identity-platform-contract-test\\tests\\oauth.test.ts:1799 (path)",
@@ -731,11 +769,13 @@
       "entry": []
     },
     "M04.F03.I02": {
-      "name": "令牌交换",
+      "name": "OIDC token 端点（双 grant）",
       "status": "已上线",
       "type": "接口",
       "requirements": [],
-      "flows": [],
+      "flows": [
+        "docs\\design\\flow-function-map.md"
+      ],
       "designs": [],
       "tests": [
         "output\\saas-identity-platform-contract-test\\tests\\oauth.test.ts:11105 (path)",
@@ -747,22 +787,14 @@
       ],
       "entry": []
     },
-    "M04.F03.I03": {
-      "name": "令牌刷新",
-      "status": "已上线",
-      "type": "接口",
-      "requirements": [],
-      "flows": [],
-      "designs": [],
-      "tests": [],
-      "entry": []
-    },
     "M04.F04.I01": {
       "name": "菜单列表",
       "status": "已上线",
       "type": "接口",
       "requirements": [],
-      "flows": [],
+      "flows": [
+        "docs\\design\\flow-function-map.md"
+      ],
       "designs": [],
       "tests": [
         "output\\saas-identity-platform-contract-test\\tests\\client-menus-write.test.ts:1047 (path)"
@@ -825,7 +857,9 @@
       "status": "已上线",
       "type": "接口",
       "requirements": [],
-      "flows": [],
+      "flows": [
+        "docs\\design\\flow-function-map.md"
+      ],
       "designs": [],
       "tests": [],
       "entry": []
@@ -835,7 +869,9 @@
       "status": "已上线",
       "type": "接口",
       "requirements": [],
-      "flows": [],
+      "flows": [
+        "docs\\design\\flow-function-map.md"
+      ],
       "designs": [],
       "tests": [],
       "entry": [
@@ -847,7 +883,9 @@
       "status": "已上线",
       "type": "查询",
       "requirements": [],
-      "flows": [],
+      "flows": [
+        "docs\\design\\flow-function-map.md"
+      ],
       "designs": [],
       "tests": [
         "output\\saas-identity-platform-contract-test\\tests\\me.test.ts:2343 (path)",

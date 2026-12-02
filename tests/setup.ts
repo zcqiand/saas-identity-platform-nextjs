@@ -62,6 +62,22 @@ function mutationStub() {
 // ADR-0019：test 期显式 seed,与 dev 同样走 env 注入路径,不依赖生产字面兜底。
 // 与 .env.test 保持对齐（saas-springboot SsoBeansConfig @PostConstruct 同样校验）。
 process.env.JWT_SIGNING_KEY ??= "dev-key-32-bytes-minimum-length!";
+
+// === jsdom 缺口 polyfill：Radix Dialog/Popover 的 use-size 依赖 ResizeObserver ===
+// （2026-11-04 应用维护弹窗测试实证：ReferenceError: ResizeObserver is not defined）
+class ResizeObserverStub {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
+if (typeof window !== "undefined" && !("ResizeObserver" in window)) {
+  (window as unknown as { ResizeObserver: unknown }).ResizeObserver = ResizeObserverStub;
+}
+// jsdom 缺口 polyfill（批 24 simplify 收拢）：Radix Select 聚焦候选项会调 scrollIntoView
+// （2026-11-07 菜单页弹窗测试实证），此前各测试文件 beforeAll 各自补——统一在此
+if (typeof window !== "undefined" && !window.HTMLElement.prototype.scrollIntoView) {
+  window.HTMLElement.prototype.scrollIntoView = () => {};
+}
 process.env.JWT_ISSUER ??= "saas-identity-platform";
 process.env.JWT_AUDIENCE ??= "saas-identity-platform-clients";
 process.env.JWT_TTL_SECONDS ??= "3600";

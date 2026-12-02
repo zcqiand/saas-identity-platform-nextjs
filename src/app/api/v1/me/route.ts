@@ -1,4 +1,5 @@
 // /api/v1/me — M00.F02.I01 / I02（v0.4.0 anchor 2）
+// @entry M01.F01.I01 whoami（REQ-2026-038 GA 批翻已上线：UI 消费 2026-11-04 起改走登录会话，本路由保留为契约 API 面，L5 UI 入口锚在此）
 //
 // TypeSpec: tsp/routes/me.tsp whoami() / listMyTenants()
 // 语义：

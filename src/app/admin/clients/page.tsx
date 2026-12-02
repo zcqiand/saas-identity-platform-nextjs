@@ -33,16 +33,14 @@ import { CrudDialog, type FieldDef } from "@/components/app/crud-dialog";
 import { toApiError } from "@/api/http-client";
 import { toast } from "sonner";
 
-/** 展示行：契约 OAuthClient（status 为数字 smallint，家族约定 1=启用 / 0=停用）。 */
+/** 展示行：契约 OAuthClient（status 为数字 smallint，家族约定 1=启用 / 0=停用）。
+ * 批 23：icon/sortOrder/isFirstParty 幻影字段已从接口面剔除（契约/DB/逻辑三处全无）。 */
 interface AppRow {
   id: string;
   clientId: string;
   clientName: string;
   description?: string;
-  icon?: string;
   scopes?: string[] | string;
-  isFirstParty?: boolean;
-  sortOrder?: number;
   status: number;
 }
 
@@ -53,16 +51,7 @@ const FIELDS: FieldDef[] = [
     required: true,
     placeholder: "建筑工程实验室管理系统",
   },
-  { name: "clientId", label: "Client ID", required: true, placeholder: "lab-management" },
-  { name: "icon", label: "图标（lucide 名称）", placeholder: "FlaskConical" },
-  { name: "sortOrder", label: "排序", type: "number", defaultValue: 0 },
-  {
-    name: "isFirstParty",
-    label: "一方应用",
-    type: "checkbox",
-    defaultValue: true,
-    hint: "一方应用对租户可见",
-  },
+  { name: "clientId", label: "客户端 ID", required: true, placeholder: "lab-management" },
   {
     name: "status",
     label: "状态",
@@ -74,13 +63,14 @@ const FIELDS: FieldDef[] = [
       { value: "0", label: "停用" },
     ],
   },
-  { name: "scopesText", label: "Scopes（逗号分隔）", placeholder: "lab.read, lab.write" },
+  { name: "scopesText", label: "授权范围（逗号分隔）", placeholder: "lab.read, lab.write" },
 ];
 
 const EDIT_FIELDS = FIELDS.filter((f) => f.name !== "clientId");
 
 // status 家族约定：契约/后端/fixture 全是 smallint 数字（1=启用 / 0=停用）
 const statusIsActive = (s: unknown) => s === 1;
+// 批 24 simplify：StatusBadge 默认文案已收敛 启用/停用，labels 覆盖不再需要
 
 const rowName = (a: AppRow) => a.clientName;
 const rowScopes = (a: AppRow): string[] =>
@@ -88,10 +78,7 @@ const rowScopes = (a: AppRow): string[] =>
 
 function toClientInput(values: Record<string, unknown>): Record<string, unknown> {
   return {
-    icon: values.icon ? String(values.icon) : undefined,
-    sortOrder: Number(values.sortOrder ?? 0),
     status: Number(values.status ?? 1),
-    isFirstParty: Boolean(values.isFirstParty),
     // 契约 CreateOAuthClientRequest 必填：clientId/clientName/clientSecret/grantTypes/redirectUris
     clientId: String(values.clientId ?? "").trim(),
     clientName: String(values.clientName ?? "").trim(),
@@ -141,10 +128,7 @@ export default function AppListPage() {
         clientId: editTarget.clientId,
         data: {
           clientName: values.clientName as string,
-          icon: (values.icon as string) || undefined,
-          sortOrder: Number(values.sortOrder ?? 0),
           status: Number(values.status ?? 1),
-          isFirstParty: Boolean(values.isFirstParty),
           scopes: values.scopesText
             ? String(values.scopesText)
                 .split(",")
@@ -190,7 +174,7 @@ export default function AppListPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="应用管理"
+        title="应用维护"
         description="平台级业务应用（同时承载 OAuth client）。每个应用有菜单树，租户通过订阅获得应用，再在租户内部分发菜单给角色。"
         actions={
           <Button data-fn="M04.F04.I02" onClick={() => setCreateOpen(true)}>
@@ -211,7 +195,7 @@ export default function AppListPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Code / ClientID</TableHead>
+                  <TableHead>代码</TableHead>
                   <TableHead>名称</TableHead>
                   <TableHead>状态</TableHead>
                   <TableHead className="text-right">操作</TableHead>
@@ -288,9 +272,6 @@ export default function AppListPage() {
           editTarget
             ? {
                 clientName: rowName(editTarget),
-                icon: editTarget.icon,
-                sortOrder: editTarget.sortOrder,
-                isFirstParty: editTarget.isFirstParty,
                 status: String(editTarget.status ?? 1),
                 scopesText: rowScopes(editTarget).join(", "),
               }

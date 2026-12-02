@@ -73,7 +73,7 @@ export interface CreateSysUserRequest {
    * @minLength 8
    * @maxLength 256
    */
-  password: string;
+  password?: string;
   email?: string;
   mobile?: string;
 }
@@ -467,6 +467,21 @@ export type AdminTenantsListTenantsParams = {
 
 export type AdminTenantsListTenants200 = {
   items: Tenant[];
+  /** 页码，0 基（Spring Data Pageable）：首页 page=0。 */
+  page: number;
+  /** 每页条数。 */
+  pageSize: number;
+  total: number;
+};
+
+export type AdminUsersListSysUsersParams = {
+  query?: string;
+  page?: number;
+  pageSize?: number;
+};
+
+export type AdminUsersListSysUsers200 = {
+  items: SysUser[];
   /** 页码，0 基（Spring Data Pageable）：首页 page=0。 */
   page: number;
   /** 每页条数。 */

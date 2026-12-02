@@ -5,6 +5,7 @@
   "last_session_at": "2026-09-21",
   "last_session_summary": "5.91：drizzle-kit opclass 标注随库 OID 布局漂移（uuid_ops/text_ops 错挂 varchar 列），pull-schema 内建 sed 剥离后双库输出字节一致；saas_test 按 migrate 建序重建（种子 5/4/3+41 menu 回灌）。同款 latent 面 lab-nextjs 已登记",
   "done": [
+    "2026-11-18 UI chip 批（未提交，见 dont）：src/components/user-menu.tsx trigger variant ghost→outline（与租户 chip 同款，2026-11-18 用户截图裁定；lab app-shell 同批已提交 1dd5a4c）+ tests/integration/user-menu.test.tsx 新增样式面用例，目标文件 3/3 绿；全门红根因=shared manifest count 41 vs sys_menu.json 42 行（dfd7f09 漏 bump）→ shared 3e5ad11 已修，双门 EXIT=0。注：user-menu.tsx 本体为 untracked 在途批文件，本批只动其 variant 一行",
     "成员域扁平 TenantMemberUserView + src/lib/member-roles.ts 入库",
     "roles 列表 orderBy created_at asc, id asc（此前 DESC 与 oracle 分叉）",
     "login availableTenants 空订阅退化不过滤；me 三端点 ADR-0032 形态",
@@ -18,6 +19,7 @@
     "评审非阻塞项：clientId ?? '' 是否改 fail-fast（ADR-0019 口径，未动）"
   ],
   "dont": [
+    "2026-11-18：工作区有 admin-users/app-switcher/user-menu.tsx 等大块在途批（多文件 untracked，非本会话产物）——chip 批改动留工作区不代提交，待其归属批次一并收口",
     "route handler 顶层禁止 requireEnv（Docker build 崩）；必须惰性求值",
     "L4.db.drift 门认 DATABASE_URL：--all 场景误连 lab_test 会用 lab 表改写 src/db/schema.ts（Task 6 两次实证，已 git checkout 还原）"
   ],

@@ -3,7 +3,7 @@
 // 与状态中文标签（家族约定 0=待激活/1=启用/2=停用，此前 msw 无 handler 落 faker 巨数）。
 import { beforeEach, describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
-import { TestProviders } from "../state-helpers";
+import { TestProviders, queryResult, mutStub } from "../state-helpers";
 import TenantApplicationsListPage from "../../src/app/tenants/[tenantId]/applications/page";
 
 const { state } = vi.hoisted(() => ({
@@ -25,26 +25,6 @@ const { state } = vi.hoisted(() => ({
     ] as Array<Record<string, string>>,
   },
 }));
-
-function queryResult(data: unknown) {
-  return {
-    data,
-    isPending: false,
-    isLoading: false,
-    isFetching: false,
-    isError: false,
-    error: null,
-    refetch: () => Promise.resolve(),
-  };
-}
-function mutStub() {
-  return {
-    mutate: () => {},
-    mutateAsync: async () => ({ data: {} }),
-    isPending: false,
-    reset: () => {},
-  };
-}
 
 vi.mock("@/api/endpoints", () => ({
   useAdminTenantsGetTenant: () => queryResult({ data: { name: "ACME Corp", tenantKey: "acme" } }),
@@ -111,5 +91,42 @@ describe("M00.F05 租户应用", () => {
     expect(screen.getAllByTestId("tenant-app-row")).toHaveLength(2);
     expect(screen.getByText("启用")).toBeTruthy();
     expect(screen.getByText("待激活")).toBeTruthy();
+  });
+
+  // 2026-11-04 人工测试反馈：卡片标题 应用订阅列表→租户应用列表
+  it("卡片标题为 租户应用列表", async () => {
+    const params = (await Promise.resolve({
+      tenantId: "abc",
+    })) as unknown as Parameters<typeof TenantApplicationsListPage>[0]["params"];
+    render(
+      <TestProviders>
+        <TenantApplicationsListPage params={params} />
+      </TestProviders>,
+    );
+    await screen.findByText("建筑工程实验室管理系统");
+    expect(screen.getByText("租户应用列表 (2)")).toBeTruthy();
+    expect(screen.queryByText("应用订阅列表")).toBeNull();
+  });
+
+  // 2026-11-04 人工测试反馈：列序 Client ID 在前；Client ID/状态/到期时间定宽，应用名称吃剩余
+  // 2026-11-04 第三批：界面去英文——表头 Client ID → 客户端 ID
+  it("表头列序 客户端ID→应用名称→状态→到期时间→操作，且三列定宽", async () => {
+    const params = (await Promise.resolve({
+      tenantId: "abc",
+    })) as unknown as Parameters<typeof TenantApplicationsListPage>[0]["params"];
+    render(
+      <TestProviders>
+        <TenantApplicationsListPage params={params} />
+      </TestProviders>,
+    );
+    await screen.findByText("建筑工程实验室管理系统");
+    const headers = screen.getAllByRole("columnheader").map((h) => h.textContent);
+    expect(headers).toEqual(["客户端 ID", "应用名称", "状态", "到期时间", "操作"]);
+    expect(screen.queryByText("Client ID")).toBeNull();
+    const [clientIdTh, appTh, statusTh, expireTh] = screen.getAllByRole("columnheader");
+    expect(clientIdTh!.className).toMatch(/w-\d+/);
+    expect(statusTh!.className).toMatch(/w-\d+/);
+    expect(expireTh!.className).toMatch(/w-\d+/);
+    expect(appTh!.className).not.toMatch(/w-\d+/); // 应用名称不定宽，吃剩余
   });
 });

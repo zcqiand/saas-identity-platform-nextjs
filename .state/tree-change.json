@@ -1,14 +1,21 @@
 {
   "schema": 1,
   "approved": true,
-  "base_sha": "b31c57cd0508c77a",
-  "summary": "密码登录 UI 规划→已上线（E2E REQ-2026-001 前置：E2E 只测已上线功能；登录页/表单/data-fn 锚点与测试已落地）",
+  "mirror": true,
+  "base_sha": "3541d6be73cd5267",
+  "summary": "REQ-2026-038 §4 人裁 2026-11-07：M01 新增 F05 平台用户管理（I01 平台级用户列表，listSysUsers op 挂树）——镜像 shared SSOT 登记（ADR-0042 mirror 免批）",
   "changes": [
     {
-      "id": "M01.F04.I03",
-      "action": "变更",
-      "name": "密码登录 UI",
-      "reason": "REQ(e2e)-2026-001 Q1 澄清：已收口"
+      "id": "M01.F05",
+      "action": "新增",
+      "name": "平台用户管理",
+      "reason": "镜像 shared 树 M01.F05（shared 已人批）；REQ-2026-038 §4：侧边栏新增用户管理菜单 + /admin/users 平台级用户列表页（GET /api/v1/admin/users 模糊搜索）"
+    },
+    {
+      "id": "M01.F05.I01",
+      "action": "新增",
+      "name": "用户列表（平台级）",
+      "reason": "镜像 shared 树 M01.F05.I01；REQ-2026-038 §4：GET /api/v1/admin/users?query= 模糊搜索（批 18 已上线 op）挂树"
     }
   ],
   "sync_files": []

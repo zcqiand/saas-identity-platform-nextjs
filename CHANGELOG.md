@@ -3,6 +3,7 @@
 格式参照 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
 ## [Unreleased]
+- chore(REQ-2026-038 收官批 2026-12-02)：①邀请链退役 I42/I43 CT 同批同步——contract-test `tenant-members-write-2.test.ts` 比对收窄 targets 去 nextjs（shared 契约 invitations op 退役挂账另批走人批正门，ADR-0029）；②`gen-shared` 刷 marker 至 shared 5012195（f847c28 admin-users 契约补登 + SysUser.password optional 的消费侧对齐，五仓 marker 收敛批成员）。
 - chore(rename): 系统显示名统一（suite 全家族批）——「实验室管理系统」→「建筑工程实验室管理系统」；「身份平台」名称位（标题/品牌/包描述/UI 标签）→「SaaS 多租户多应用身份平台」，行文短称保留。同批兄弟仓同节奏提交。
  — 2026-11-04
 

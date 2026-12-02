@@ -35,7 +35,7 @@ import { toast } from "sonner";
 // PERMISSION_OPTIONS 已废止（role_permissions 表 DROP，M00.F04.I01 仅 springboot 仓实现）
 
 const FIELDS: FieldDef[] = [
-  { name: "roleCode", label: "Code", required: true, placeholder: "admin" },
+  { name: "roleCode", label: "代码", required: true, placeholder: "admin" },
   { name: "roleName", label: "名称", required: true, placeholder: "管理员" },
 ];
 
@@ -108,7 +108,7 @@ export default function RoleListPage({ params }: { params: Promise<{ tenantId: s
   return (
     <div className="space-y-6">
       <PageHeader
-        title="角色权限"
+        title="租户角色"
         description={`${tenantLabel} 的角色矩阵`}
         actions={
           <Button data-fn="M00.F03.I02" onClick={() => setCreateOpen(true)}>
@@ -129,7 +129,7 @@ export default function RoleListPage({ params }: { params: Promise<{ tenantId: s
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Code</TableHead>
+                  <TableHead>代码</TableHead>
                   <TableHead>名称</TableHead>
                   <TableHead className="text-right">操作</TableHead>
                 </TableRow>

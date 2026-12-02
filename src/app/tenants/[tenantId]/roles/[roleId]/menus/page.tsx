@@ -1,23 +1,41 @@
 "use client";
 
-// M09 — 角色 ↔ 菜单授权（按 app 分组的勾选矩阵 + 保存）
+// M09 — 角色 ↔ 菜单授权（当前应用菜单树形勾选 + 保存）
+// 批 14（2026-11-04 人工测试反馈）：页头描述 = 角色 角色名称（代码），不再显示 roleId 前缀
+// 批 15（2026-11-04 人工测试反馈）：树形显示（原实现逐 app 平铺 Card，菜单多时不可读）
+// 批 19（2026-11-07 人工测试反馈）：页内「选择应用」下拉移除
+// 批 20（2026-11-07 人工测试反馈）：显示**当前应用**（头部应用切换器选中项）的菜单，
+//   不再拉全部应用合树；「当前授权摘要」卡片删除
 
 import { use, useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
-// 2026-09-11 E2E REQ-2026-005：barrel 死桩切真源（client-menus/admin-clients/tenant-role-menus）
+// 2026-09-11 E2E REQ-2026-005：barrel 死桩切真源（client-menus/tenant-role-menus）
 import { clientMenusListSysMenus } from "@/api/endpoints/client-menus/client-menus";
 import type { SysMenu } from "@/api/endpoints.schemas";
-import { useAdminClientsListClients } from "@/api/endpoints/admin-clients/admin-clients";
-import { useAdminTenantsGetTenant } from "@/api/endpoints/admin-tenants/admin-tenants";
+import { useTenantRolesGetSysRole } from "@/api/endpoints/tenant-roles/tenant-roles";
 import {
   useTenantRoleMenusListSysRoleMenus,
   useTenantRoleMenusSetSysRoleMenus,
 } from "@/api/endpoints/tenant-role-menus/tenant-role-menus";
+import { useSelection } from "@/state/selection-context";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { PageHeader } from "@/components/app/page-header";
+import { buildTree, TreeTable } from "@/components/app/tree-table";
 import { toApiError } from "@/api/http-client";
 import { toast } from "sonner";
+
+// TreeTable 泛型约束 TreeNode（children 兼容）——SysMenu 契约不带 children，
+// buildTree 产物按 admin menus 页先例断言 MenuNode（as unknown as）
+type MenuNode = SysMenu & { children: MenuNode[] };
 
 export default function RoleMenuGrantPage({
   params,
@@ -25,32 +43,17 @@ export default function RoleMenuGrantPage({
   params: Promise<{ tenantId: string; roleId: string }>;
 }) {
   const { tenantId, roleId } = use(params);
-  const appsQ = useAdminClientsListClients();
-  const apps = (appsQ.data?.data?.items ?? []) as Array<{
-    id: string;
-    clientId: string;
-    clientName: string;
-  }>;
-  // getTenant via orval-generated useAdminTenantsGetTenant hook（ADR-0012 运行时 import 清零）。
-  // 异步取租户名，加载中/失败显示 fallback。
-  const tenantQ = useAdminTenantsGetTenant(tenantId, {
-    query: { enabled: !!tenantId },
-  });
-  const tenant = tenantQ.data?.data ?? null;
-  const tenantLabel = tenant ? `${tenant.name}（${tenant.tenantKey}）` : "未知租户";
-  // 一次性拉所有 app 的 menus（修 apps[0] bug：之前每张 Card 共享同一份 menus）
-  const groupsQ = useQuery({
-    queryKey: ["roleMenuGrantAllGroups", tenantId, roleId],
-    queryFn: async () => {
-      return Promise.all(
-        apps.map(async (a) => ({
-          appCode: a.clientId,
-          appName: a.clientName,
-          menus: (await clientMenusListSysMenus(a.clientId)).data,
-        })),
-      );
-    },
-    enabled: !!tenantId && !!roleId && apps.length > 0,
+  // 批 20：数据源 = 头部应用切换器选中项（selectedApp.id 即 clientId，app-switcher 写入）
+  const { selectedApp } = useSelection();
+
+  // 批 14：角色名/代码（描述显示 角色 角色名称（代码））
+  const roleQ = useTenantRolesGetSysRole(tenantId, roleId);
+  const role = roleQ.data?.data ?? null;
+
+  const menusQ = useQuery({
+    queryKey: ["roleMenuGrantMenus", tenantId, roleId, selectedApp.id],
+    queryFn: async () => (await clientMenusListSysMenus(selectedApp.id)).data,
+    enabled: !!tenantId && !!roleId && !!selectedApp.id,
   });
   const grantQ = useTenantRoleMenusListSysRoleMenus(tenantId, roleId, { clientId: "" } as never);
   const saveMut = useTenantRoleMenusSetSysRoleMenus();
@@ -59,8 +62,15 @@ export default function RoleMenuGrantPage({
 
   useEffect(() => {
     const ids = grantQ.data?.data?.menuIds ?? [];
-    setGranted(new Set(ids));
+    // 内容不变时保持旧引用（hook 桩每渲染给新 data 引用，直接 new Set 会引发
+    // setGranted → 重渲染 → effect 再跑 的无限循环，jsdom 下堆爆）
+    setGranted((prev) =>
+      prev.size === ids.length && ids.every((id) => prev.has(id)) ? prev : new Set(ids),
+    );
   }, [grantQ.data]);
+
+  const menus = (menusQ.data ?? []) as SysMenu[];
+  const tree = useMemo(() => buildTree(menus) as unknown as MenuNode[], [menusQ.data]);
 
   function toggle(id: string) {
     const next = new Set(granted);
@@ -93,10 +103,14 @@ export default function RoleMenuGrantPage({
       <PageHeader
         title="角色菜单授权"
         description={
-          <>
-            租户 <span className="font-semibold text-slate-700">{tenantLabel}</span> / 角色{" "}
-            <span className="font-mono text-xs">{roleId.slice(0, 8) || "—"}</span>
-          </>
+          role ? (
+            <>
+              角色 <span className="font-semibold text-slate-700">{role.roleName}</span>
+              <span className="font-mono text-xs text-slate-500">（{role.roleCode}）</span>
+            </>
+          ) : (
+            "角色"
+          )
         }
         actions={
           <div className="flex gap-2">
@@ -110,47 +124,82 @@ export default function RoleMenuGrantPage({
         }
       />
 
-      {(groupsQ.data ?? []).map((g) => (
-        <Card key={g.appCode}>
-          <CardHeader>
-            <CardTitle>
-              {g.appName}
-              <span className="ml-2 text-xs font-mono text-slate-500">({g.appCode})</span>
-              <span className="ml-2 text-xs font-mono text-slate-500">{g.menus.length} 项</span>
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-2">
-            {g.menus.map((m) => {
-              const checked = granted.has(m.id);
-              return (
-                <label
-                  key={m.id}
-                  className="flex items-center gap-3 px-3 py-2 rounded hover:bg-slate-50 cursor-pointer"
-                  data-testid="menu-grant-row"
-                >
-                  <input
-                    type="checkbox"
-                    checked={checked}
-                    onChange={() => toggle(m.id)}
-                    className="h-4 w-4"
-                  />
-                  <span className="font-medium text-sm">{m.title}</span>
-                  <span className="font-mono text-xs text-slate-500">{m.path}</span>
-                </label>
-              );
-            })}
-          </CardContent>
-        </Card>
-      ))}
-
       <Card>
         <CardHeader>
-          <CardTitle className="text-sm text-slate-600">当前授权摘要</CardTitle>
+          <CardTitle className="text-base">
+            当前应用菜单
+            <span className="ml-2 text-xs text-slate-500">{selectedApp.name}</span>
+            <span className="ml-2 text-xs font-mono text-slate-500">{menus.length} 项</span>
+          </CardTitle>
         </CardHeader>
-        <CardContent>
-          <p className="text-sm">
-            共勾选 <span className="font-bold">{granted.size}</span> 项菜单
-          </p>
+        <CardContent className="px-0">
+          {menusQ.isPending ? (
+            <p className="px-6 py-4 text-sm text-slate-500">加载中…</p>
+          ) : menus.length === 0 ? (
+            <p className="px-6 py-4 text-sm text-slate-500">暂无菜单</p>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="w-12"></TableHead>
+                  <TableHead>菜单</TableHead>
+                  <TableHead className="text-right">路径</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                <TreeTable
+                  nodes={tree}
+                  getRowId={(m) => m.id}
+                  renderRow={(m, { depth, hasChildren, expanded, onToggle }) => {
+                    const checked = granted.has(m.id);
+                    return (
+                      <TableRow
+                        key={m.id}
+                        data-testid="menu-grant-row"
+                        data-depth={depth}
+                        className="cursor-pointer hover:bg-slate-50"
+                        onClick={() => toggle(m.id)}
+                      >
+                        <TableCell>
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() => toggle(m.id)}
+                            onClick={(e) => e.stopPropagation()}
+                            className="h-4 w-4"
+                          />
+                        </TableCell>
+                        <TableCell>
+                          <span
+                            className="inline-flex items-center gap-1 font-medium text-sm"
+                            style={{ paddingLeft: depth * 20 }}
+                          >
+                            {hasChildren && (
+                              <button
+                                type="button"
+                                aria-label={expanded ? "折叠" : "展开"}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  onToggle();
+                                }}
+                                className="text-slate-400 hover:text-slate-600"
+                              >
+                                {expanded ? "▾" : "▸"}
+                              </button>
+                            )}
+                            {m.title}
+                          </span>
+                        </TableCell>
+                        <TableCell className="text-right font-mono text-xs text-slate-500">
+                          {m.path}
+                        </TableCell>
+                      </TableRow>
+                    );
+                  }}
+                />
+              </TableBody>
+            </Table>
+          )}
         </CardContent>
       </Card>
     </div>

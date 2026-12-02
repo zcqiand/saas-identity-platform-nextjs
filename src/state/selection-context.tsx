@@ -30,6 +30,8 @@ const DEFAULT_APP_NAME = "建筑工程实验室管理系统";
 export interface Selection {
   id: string;
   name: string;
+  /** 业务标识（租户=tenantKey）；旧 localStorage 条目可能缺省，消费侧须兜底 */
+  key?: string;
 }
 
 export interface SelectionContextValue {
