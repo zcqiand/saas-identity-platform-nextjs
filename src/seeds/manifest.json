@@ -30,8 +30,8 @@
     {
       "file": "sys_menu.json",
       "type": "Menu[]",
-      "count": 41,
-      "note": "从 backup 全面导入：lab-management 27 条（含 5 个 group 容器：grp-res/grp-biz/grp-stat/grp-insp/grp-master）+ app-erp 7 条 + app-crm 7 条（新造）；2026-09-11 文件名对齐 DB 表名（用户裁定）"
+      "count": 42,
+      "note": "从 backup 全面导入：lab-management 27 条（含 5 个 group 容器：grp-res/grp-biz/grp-stat/grp-insp/grp-master）+ app-erp 7 条 + app-crm 7 条（新造）；2026-09-11 文件名对齐 DB 表名（用户裁定）；2026-11-18 count 41→42 随 dfd7f09 REQ-2026-042 T1 菜单洗链实面（该 commit 漏更 manifest，三方对齐门红在库）"
     },
     {
       "file": "sys_role_menu.json",

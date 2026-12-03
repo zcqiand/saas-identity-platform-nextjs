@@ -3,13 +3,16 @@
 格式参照 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
 ## [Unreleased]
+
+- fix(src/seeds 漂移同步 2026-12-03)：`src/seeds/` 四文件（manifest/oauth_client/sys_menu/sys_role_menu）从 shared seeds 重新同步——shared 2026-11-18 批（dfd7f09 加「样品界面」菜单 910000000028、sys_menu 41→42、role_menu 授权随动、oauth_client 描述微调）未回放本仓打包副本。背景：src/seeds 是 prod 镜像首启灌库的打包面（Dockerfile COPY，镜像内无 shared sibling），无自动同步工具，手工回放漂了一批；saas_prod 演示库刷新（2026-12-03）经 src/seeds 面灌出 41 菜单旧态后同批收口。纪律（2026-12-03 人批）：**shared seeds 变更须同批回放 src/seeds**；同步脚本化另批人批（scripts/ 通道）。
 - chore(REQ-2026-038 收官批 2026-12-02)：①邀请链退役 I42/I43 CT 同批同步——contract-test `tenant-members-write-2.test.ts` 比对收窄 targets 去 nextjs（shared 契约 invitations op 退役挂账另批走人批正门，ADR-0029）；②`gen-shared` 刷 marker 至 shared 5012195（f847c28 admin-users 契约补登 + SysUser.password optional 的消费侧对齐，五仓 marker 收敛批成员）。
 - chore(rename): 系统显示名统一（suite 全家族批）——「实验室管理系统」→「建筑工程实验室管理系统」；「身份平台」名称位（标题/品牌/包描述/UI 标签）→「SaaS 多租户多应用身份平台」，行文短称保留。同批兄弟仓同节奏提交。
- — 2026-11-04
+  — 2026-11-04
 
 ### Refactored — 批 24 simplify（2026-11-07，/simplify 四路审查复用/简化/效率/高度，门禁 L0-L5 全绿 exit 0）
 
 **源码面**
+
 - **StatusBadge 默认文案翻正**：`LABEL_ZH` active→启用 / suspended→停用（此前默认 活跃/已暂停 零消费，四页面全靠 labels 传同一份 map）——租户页 `TENANT_STATUS_LABELS`、应用页 `CLIENT_STATUS_LABELS`、平台用户页 `STATUS_LABELS` 全删；成员页 7 键全同值 map 收敛为 status 归一（非 active 一律 disabled）+ `labels={{disabled:"停用"}}`。
 - **菜单页父菜单下拉收敛**：`tree-table.tsx` 新增 `parentMenuOptions(rows, excludeId?)`（顶级占位 + 树形缩进项 + 自身排除），新建/编辑/移动三处同形 option 数组收敛；**顺手修掉批 22 残影**——FIELDS 死 `parentId` 条目（`options:[]`）+ 弹窗显式追加同名 select = 新建弹窗渲染两个父菜单控件（React 重复 key），现 FIELDS 不含 parentId、三弹窗统一 `makeParentMenuField()`。
 - **members POST 复用分支回真值**：命中既有 sys_user 只 select id、响应回请求字面量 + nowIso 伪造时间戳（email 命中而 username 不同时连 username 都是编的）→ 整行 select，回真实 username/email/createdAt/updatedAt（status 固定 active 仍成立=新挂成员行 status 1）。
@@ -19,10 +22,12 @@
 - **app-shell**：`SUB_PATH_LABEL` 纯别名删除；**admin/users 页**裸 input 换 ui `Input`；members 路由/页死注释（指向已删 invitations 路由、与 EDIT_FIELDS 矛盾的 invited 说明）清理。
 
 **测试面**
+
 - `tests/state-helpers.tsx` 新增共享桩 `queryResult` / `mutStub` / `openDropdownMenu`，7 个测试文件局部复制删除（user-list 的 mutStub 定制捕获版保留）；`scrollIntoView` polyfill 收进 `tests/setup.ts`（与 ResizeObserver 同居）；app-switch 测试补真源 tag 模块 mock（组件切真源后 barrel 全局桩不再覆盖它）。
 - 全量 149 passed + 5 skipped（数量与批 23 持平，均为等价重构）。
 
 **审查后跳过项（记录在案）**
+
 - drizzle `@/db` 链式桩 7 处复制（3 个新测试文件形状趋同）——抽共享 `mockDb()` 是较大测试基建重构，各文件「表名锚」测试已防桩烂，另批议。
 - 分页 clamp 第 5 份副本——其余 4 份在 diff 外，全量收敛超本批范围。
 - `PATH_SEGMENT_LABELS` 派生机器（占位 tenantId 构造 nav 再提 label）——有 breadcrumb 测试钉住，taste call 不动。
@@ -45,6 +50,7 @@
    - 门禁：L0-L5 全绿 exit 0；全量测试 94 passed + 5 skipped。
 
    **兄弟仓同步清单（同批反馈很可能各前端同病）**：vue / react / angular 租户管理页同款三处（编辑弹窗 Code 可编辑、状态徽章文案、已选中 UUID 前缀）——同步时逐仓 grep 租户页（vue `TenantsPage`/react `tenants` 页/angular `tenants-page`）核实后回放；shared 契约无涉（纯前端展示面）。
+
 4. **应用订阅列表列序与列宽**（同日第二笔人工测试反馈）
    - `src/app/tenants/[tenantId]/applications/page.tsx`：表头与行体列序 `应用名称|Client ID|…` → `Client ID|应用名称|…`；Client ID `w-44`、状态 `w-20`、到期时间 `w-28` 定宽，应用名称不定宽吃剩余。
    - 测试：`tests/integration/tenant-applications-list.test.tsx` +1 例（columnheader 顺序断言 + 定宽 class 断言），红→绿。门禁 L0-L5 全绿 exit 0。
@@ -85,60 +91,75 @@
    - **测试基建坑（下会话必读）**：setup.ts 的 react `use` 桩是恒等函数不拆 Promise——页面测试的 `params` 必须传**已解析对象**（`await Promise.resolve({...})` 或字面量），传 Promise 得 undefined（本批 role-menu-grant 首版踩坑）；orval hook 桩形状=queryResult(AxiosResponse)，载荷在 `data.data`，多包一层 = 字段恒 undefined。
    - **兄弟仓同步清单**：①分配角色只显名称（vue/react/angular 成员页）②状态两态文案（租户/成员）③角色下钻面包屑+描述 ④授权页单应用+树形（各栈 tree 组件等价物）⑤grantQ effect 内容守卫（同款 useEffect set(new Set) 模式全查）。contract-test 无涉（纯展示面，data-fn 未动）。
 10. **createTenantUser 重建即复用语义（批 16，2026-11-05 人工测试反馈 + 人裁，家族级行为变更）**
-   - **现象**：移除成员 carol 后再添加 carol/carol@acme.io → 500「添加失败」。根因：DELETE 成员只删 tenant_member（sys_user 跨租户共享是 2026-09-09 pivot 既定设计），POST 无条件 INSERT sys_user → 撞全局唯一索引 uk_sys_user_username/email（23505）→ 未捕获 → 500。四个后端同病（语义契约未定义）。
-   - **人裁方向（2026-11-05，AskUserQuestion 三选一）**：重建即复用——username/email 命中既有 sys_user 时**不插新行**，直接建 tenant_member 挂上去（body.password 忽略，原口令与 user id 保留）；同租户已是成员 → 409 ALREADY_MEMBER；username/email 分属不同用户 → 409 USER_CONFLICT 不猜；**不存在 → 原路径插新行**（人补确认）。
-   - 实现：`src/app/api/v1/tenants/[tenantId]/members/route.ts` POST 前置 matched 查询（or username/email，limit 2 区分单命中/双命中）。
-   - 本仓测试：`tests/integration/members-create-relink.test.ts` 新文件 +5（复用不插新行/ALREADY_MEMBER/双命中不猜/原路径/表名锚；mock @/db+tenant-guard 直调 handler，node 环境）。红→绿 5/5。
-   - **contract-test 同 commit 同步**（suite 硬规则 §2）：`tests/tenant-members-relink.test.ts` 新文件——live 四方断言 ①移除后重加 → 201 且 user id 不变 ②在册重复 POST → 409 ALREADY_MEMBER。挂在 I19 op 语义下（未新铸 M96 ID，铸新 ID 走树审批另批）。**其余后端同步前此文件对其红**（可执行规格先行）。
-   - **shared tsp 欠账**：createTenantUser 重复语义 @doc 未补（改 shared 描述=全消费仓生成物漂移，走人批另批；契约测试已是可执行规格）。
-   - **兄弟仓同步清单（后端语义变更，全部要回放）**：aspnetcore / springboot / rails / fastapi / kotlin(ktor) / laravel / go / django 的 createTenantUser 同款重建即复用 + 两类 409（ALREADY_MEMBER / USER_CONFLICT）；前端仓无涉（错误 toast 走 toApiError 透传 message）。shared contract-test 仓已随本批同步。
+
+- **现象**：移除成员 carol 后再添加 carol/carol@acme.io → 500「添加失败」。根因：DELETE 成员只删 tenant_member（sys_user 跨租户共享是 2026-09-09 pivot 既定设计），POST 无条件 INSERT sys_user → 撞全局唯一索引 uk_sys_user_username/email（23505）→ 未捕获 → 500。四个后端同病（语义契约未定义）。
+- **人裁方向（2026-11-05，AskUserQuestion 三选一）**：重建即复用——username/email 命中既有 sys_user 时**不插新行**，直接建 tenant_member 挂上去（body.password 忽略，原口令与 user id 保留）；同租户已是成员 → 409 ALREADY_MEMBER；username/email 分属不同用户 → 409 USER_CONFLICT 不猜；**不存在 → 原路径插新行**（人补确认）。
+- 实现：`src/app/api/v1/tenants/[tenantId]/members/route.ts` POST 前置 matched 查询（or username/email，limit 2 区分单命中/双命中）。
+- 本仓测试：`tests/integration/members-create-relink.test.ts` 新文件 +5（复用不插新行/ALREADY_MEMBER/双命中不猜/原路径/表名锚；mock @/db+tenant-guard 直调 handler，node 环境）。红→绿 5/5。
+- **contract-test 同 commit 同步**（suite 硬规则 §2）：`tests/tenant-members-relink.test.ts` 新文件——live 四方断言 ①移除后重加 → 201 且 user id 不变 ②在册重复 POST → 409 ALREADY_MEMBER。挂在 I19 op 语义下（未新铸 M96 ID，铸新 ID 走树审批另批）。**其余后端同步前此文件对其红**（可执行规格先行）。
+- **shared tsp 欠账**：createTenantUser 重复语义 @doc 未补（改 shared 描述=全消费仓生成物漂移，走人批另批；契约测试已是可执行规格）。
+- **兄弟仓同步清单（后端语义变更，全部要回放）**：aspnetcore / springboot / rails / fastapi / kotlin(ktor) / laravel / go / django 的 createTenantUser 同款重建即复用 + 两类 409（ALREADY_MEMBER / USER_CONFLICT）；前端仓无涉（错误 toast 走 toApiError 透传 message）。shared contract-test 仓已随本批同步。
+
 11. **添加成员 400 修复——UI 表单补初始密码字段（批 17，2026-11-05 人工测试反馈）**
-   - **现象**：批 16 后复测仍失败，400。根因不在后端：UI「添加成员」表单只有 用户名/邮箱/状态，而契约 CreateUserBody 要求 `password`（min8 max256）→ zod 400 BAD_REQUEST。UI 从未传过 password（此前种子用户掩盖了这一点——加新用户本就会 400）。
-   - 实现：`crud-dialog.tsx` FieldDef type 联合加 `"password"`（默认分支 `<Input type={type}>` 直通，零额外渲染代码）；`members/page.tsx` FIELDS 加 `初始密码`（password/required/至少 8 位）；EDIT_FIELDS 同时排除 password（契约 PATCH 仅 email，密码变更不走本页）。
-   - 测试：`user-list.test.tsx` +1（弹窗含 crud-field-password 且 type=password、文案 初始密码），红→绿。
-   - **兄弟仓同步清单**：vue/react/angular（及各端）成员创建表单同补密码字段——契约 CreateUserRequest.password 必填，缺字段的创建表单全是 400。（**批 18 起本清单作废**：产品方向改「不创建用户」，见下条）
+
+- **现象**：批 16 后复测仍失败，400。根因不在后端：UI「添加成员」表单只有 用户名/邮箱/状态，而契约 CreateUserBody 要求 `password`（min8 max256）→ zod 400 BAD_REQUEST。UI 从未传过 password（此前种子用户掩盖了这一点——加新用户本就会 400）。
+- 实现：`crud-dialog.tsx` FieldDef type 联合加 `"password"`（默认分支 `<Input type={type}>` 直通，零额外渲染代码）；`members/page.tsx` FIELDS 加 `初始密码`（password/required/至少 8 位）；EDIT_FIELDS 同时排除 password（契约 PATCH 仅 email，密码变更不走本页）。
+- 测试：`user-list.test.tsx` +1（弹窗含 crud-field-password 且 type=password、文案 初始密码），红→绿。
+- **兄弟仓同步清单**：vue/react/angular（及各端）成员创建表单同补密码字段——契约 CreateUserRequest.password 必填，缺字段的创建表单全是 400。（**批 18 起本清单作废**：产品方向改「不创建用户」，见下条）
+
 12. **添加成员改「搜索选人不建用户」（批 18，2026-11-05 人工测试反馈 + 人裁两问：模糊搜索端点 + 搜索下拉选人 UI）**
-   - **产品语义**：添加成员 = 选择不在成员中的平台已有用户（username/email 模糊查找），**本页不再创建 sys_user 行**；批 17 的初始密码字段随之删除。命中既有用户仍走批 16 重建即复用语义（只建 tenant_member）。
-   - **shared 契约**（人裁后已改，openapi 重算）：`tsp/routes/admin-users.tsp` 新文件——`listSysUsers(@query query?, @query page?, @query pageSize?): Page<SysUser>`（@doc 挂 op 级：contains 大小写不敏感、page 0 基）；`main.tsp` 加 import；`tsp/models/sys-user.tsp` `CreateSysUserRequest.password` → **optional**（复用路径无密码可传；创建新用户仍必填由后端校验，@doc 注记）。`npm run lint` 绿 + openapi 重算。
-   - 本仓生成物：`bash scripts/gen-shared.sh` 绿 → `src/api/endpoints/admin-users/admin-users.ts`（`adminUsersListSysUsers` + `useAdminUsersListSysUsers`）。
-   - **后端**：`src/app/api/v1/admin/users/route.ts` 新文件（GET 模糊搜索：`ilike` contains username/email、Page 信封 {items,page,pageSize,total}、status smallint→字符串映射、`verifyPathTenant(null)` 平台级守卫、响应无 password 字段）；`members/route.ts` zod `password` 改 optional + 创建新用户路径显式守卫（无命中且缺 password → 400 "password is required when creating a new user"）。
-   - **前端**：`members/page.tsx` 创建 CrudDialog → 搜索选人 Dialog（`data-testid=member-search-input` 占位「输入用户名或邮箱搜索」、候选 `member-search-option[<id>]` username+email、已在租户置灰标「已在租户中」（username/email 小写集合比对）、确认 `member-pick-confirm` 提交仅 {username, email} 无 password/status）；FIELDS 删除（EDIT_FIELDS 独立定义 email+status 不变）。
-   - 本仓测试（TDD 红→绿）：`admin-users-search.test.ts` 新文件 +4（Page 信封与 status 映射与无 password/query 收 where/平台守卫/表名锚）、`members-create-relink.test.ts` +2（无 password 命中 → 201 复用；无 password 无命中 → 400）、`user-list.test.tsx` 批 17 密码测试替换为 picker 3 例（搜索框无表单字段/候选+已在租户置灰/提交仅 username+email）。全量 136 passed + 5 skipped；门禁 L0-L5 全绿 exit 0。
-   - **contract-test 同 commit 同步**（硬规则 §2）：`tests/admin-users-search.test.ts` 新文件——live 每目标两断言（query 命中自建用户 + items 无 password；无 password 命中复用 201 同 id + 无命中 400）。**其余后端同步前此文件对其红**。
-   - **树欠账**：listSysUsers 新 op 未挂 fn-ID（挂树=人批另批；路由注记挂 M01.F04.I03 语义下）。
-   - **兄弟仓同步清单（契约变更，量大）**：①shared 仓 openapi 已重算——全消费仓须重跑 gen-shared（生成物含 admin-users 组与 CreateSysUserRequest.password optional）；②八后端（aspnetcore/springboot/rails/fastapi/kotlin/laravel/go/django）实现 GET /admin/users listSysUsers + createTenantUser password 可缺省（创建新用户路径仍必填 400）；③各前端成员页「添加成员」改搜索选人 UI（数据源 admin/users，不再创建用户）；④contract-test `tests/admin-users-search.test.ts` 已随本批提交。
+
+- **产品语义**：添加成员 = 选择不在成员中的平台已有用户（username/email 模糊查找），**本页不再创建 sys_user 行**；批 17 的初始密码字段随之删除。命中既有用户仍走批 16 重建即复用语义（只建 tenant_member）。
+- **shared 契约**（人裁后已改，openapi 重算）：`tsp/routes/admin-users.tsp` 新文件——`listSysUsers(@query query?, @query page?, @query pageSize?): Page<SysUser>`（@doc 挂 op 级：contains 大小写不敏感、page 0 基）；`main.tsp` 加 import；`tsp/models/sys-user.tsp` `CreateSysUserRequest.password` → **optional**（复用路径无密码可传；创建新用户仍必填由后端校验，@doc 注记）。`npm run lint` 绿 + openapi 重算。
+- 本仓生成物：`bash scripts/gen-shared.sh` 绿 → `src/api/endpoints/admin-users/admin-users.ts`（`adminUsersListSysUsers` + `useAdminUsersListSysUsers`）。
+- **后端**：`src/app/api/v1/admin/users/route.ts` 新文件（GET 模糊搜索：`ilike` contains username/email、Page 信封 {items,page,pageSize,total}、status smallint→字符串映射、`verifyPathTenant(null)` 平台级守卫、响应无 password 字段）；`members/route.ts` zod `password` 改 optional + 创建新用户路径显式守卫（无命中且缺 password → 400 "password is required when creating a new user"）。
+- **前端**：`members/page.tsx` 创建 CrudDialog → 搜索选人 Dialog（`data-testid=member-search-input` 占位「输入用户名或邮箱搜索」、候选 `member-search-option[<id>]` username+email、已在租户置灰标「已在租户中」（username/email 小写集合比对）、确认 `member-pick-confirm` 提交仅 {username, email} 无 password/status）；FIELDS 删除（EDIT_FIELDS 独立定义 email+status 不变）。
+- 本仓测试（TDD 红→绿）：`admin-users-search.test.ts` 新文件 +4（Page 信封与 status 映射与无 password/query 收 where/平台守卫/表名锚）、`members-create-relink.test.ts` +2（无 password 命中 → 201 复用；无 password 无命中 → 400）、`user-list.test.tsx` 批 17 密码测试替换为 picker 3 例（搜索框无表单字段/候选+已在租户置灰/提交仅 username+email）。全量 136 passed + 5 skipped；门禁 L0-L5 全绿 exit 0。
+- **contract-test 同 commit 同步**（硬规则 §2）：`tests/admin-users-search.test.ts` 新文件——live 每目标两断言（query 命中自建用户 + items 无 password；无 password 命中复用 201 同 id + 无命中 400）。**其余后端同步前此文件对其红**。
+- **树欠账**：listSysUsers 新 op 未挂 fn-ID（挂树=人批另批；路由注记挂 M01.F04.I03 语义下）。
+- **兄弟仓同步清单（契约变更，量大）**：①shared 仓 openapi 已重算——全消费仓须重跑 gen-shared（生成物含 admin-users 组与 CreateSysUserRequest.password optional）；②八后端（aspnetcore/springboot/rails/fastapi/kotlin/laravel/go/django）实现 GET /admin/users listSysUsers + createTenantUser password 可缺省（创建新用户路径仍必填 400）；③各前端成员页「添加成员」改搜索选人 UI（数据源 admin/users，不再创建用户）；④contract-test `tests/admin-users-search.test.ts` 已随本批提交。
+
 13. **角色菜单授权页去掉「选择应用」（批 19，2026-11-07 人工测试反馈）**
-   - **产品语义**：授权页不再按应用过滤——选择应用下拉删除，一次拉全部应用的菜单合成一棵树（`Promise.all` 逐 app `clientMenusListSysMenus` 后 flatMap，queryKey 含全部 clientId）；授权集合本就是角色级全量 menuIds，保存语义不变。卡片标题 选择应用→全部应用菜单。
-   - 实现：`src/app/tenants/[tenantId]/roles/[roleId]/menus/page.tsx`——`pickedApp`/`currentAppCode` state 删、select 删、空态文案 该应用暂无菜单→暂无菜单。
-   - 测试：`role-menu-grant.test.tsx` 批 15 两条重构（单应用/切应用 → 合树 4 行无选择器 + ERP菜单独立根 depth 0）；mock 数据 ERP 根 sortOrder 1→2（buildTree 根排序 tie 不确定，sortOrder 区分——多应用合树时各应用根 sortOrder 值域真实数据须错开，无则渲染顺序不稳定）。全量 136 passed + 5 skipped；门禁 L0-L5 全绿 exit 0。
-   - **兄弟仓同步清单**：vue/react/angular（及各端）角色菜单授权页同款「选择应用」过滤一并移除（数据源改全量菜单合树）；contract-test 无涉（纯前端展示面，data-fn 未动）。（**批 20 起本清单修正**：不是合树，是跟随头部应用切换器，见下条）
+
+- **产品语义**：授权页不再按应用过滤——选择应用下拉删除，一次拉全部应用的菜单合成一棵树（`Promise.all` 逐 app `clientMenusListSysMenus` 后 flatMap，queryKey 含全部 clientId）；授权集合本就是角色级全量 menuIds，保存语义不变。卡片标题 选择应用→全部应用菜单。
+- 实现：`src/app/tenants/[tenantId]/roles/[roleId]/menus/page.tsx`——`pickedApp`/`currentAppCode` state 删、select 删、空态文案 该应用暂无菜单→暂无菜单。
+- 测试：`role-menu-grant.test.tsx` 批 15 两条重构（单应用/切应用 → 合树 4 行无选择器 + ERP菜单独立根 depth 0）；mock 数据 ERP 根 sortOrder 1→2（buildTree 根排序 tie 不确定，sortOrder 区分——多应用合树时各应用根 sortOrder 值域真实数据须错开，无则渲染顺序不稳定）。全量 136 passed + 5 skipped；门禁 L0-L5 全绿 exit 0。
+- **兄弟仓同步清单**：vue/react/angular（及各端）角色菜单授权页同款「选择应用」过滤一并移除（数据源改全量菜单合树）；contract-test 无涉（纯前端展示面，data-fn 未动）。（**批 20 起本清单修正**：不是合树，是跟随头部应用切换器，见下条）
+
 14. **角色菜单授权页跟随头部应用切换器（批 20，2026-11-07 人工测试反馈二连）**
-   - **产品语义**：批 19 理解偏了——不是显示全部应用合树，而是显示**当前应用**（头部应用切换器选中项，`useSelection().selectedApp`，其 id 即 clientId）的菜单；另「当前授权摘要」卡片删除（勾选数已在保存按钮上）。
-   - 实现：`roles/[roleId]/menus/page.tsx`——`useAdminClientsListClients`/apps 数组删除，`useSelection` 接入，menusQ 单应用拉取（queryKey 含 selectedApp.id，切换应用即刷新）；卡片标题 全部应用菜单→当前应用菜单（+应用名+N 项）；摘要卡片整卡删除。
-   - 测试：`role-menu-grant.test.tsx` 批 19 两条重构（合树 → 只显当前应用 3 行无摘要卡；跨应用根 → localStorage 预置 `saas.selected.app=erp` 断言跟随切换器显示 ERP 菜单）。全量 136 passed + 5 skipped；门禁 L0-L5 全绿 exit 0。
-   - **兄弟仓同步清单**：vue/react/angular（及各端）角色菜单授权页数据源=应用切换器当前选中项（不是页内下拉、不是全量合树），勾选摘要卡删除；contract-test 无涉（纯前端展示面）。
+
+- **产品语义**：批 19 理解偏了——不是显示全部应用合树，而是显示**当前应用**（头部应用切换器选中项，`useSelection().selectedApp`，其 id 即 clientId）的菜单；另「当前授权摘要」卡片删除（勾选数已在保存按钮上）。
+- 实现：`roles/[roleId]/menus/page.tsx`——`useAdminClientsListClients`/apps 数组删除，`useSelection` 接入，menusQ 单应用拉取（queryKey 含 selectedApp.id，切换应用即刷新）；卡片标题 全部应用菜单→当前应用菜单（+应用名+N 项）；摘要卡片整卡删除。
+- 测试：`role-menu-grant.test.tsx` 批 19 两条重构（合树 → 只显当前应用 3 行无摘要卡；跨应用根 → localStorage 预置 `saas.selected.app=erp` 断言跟随切换器显示 ERP 菜单）。全量 136 passed + 5 skipped；门禁 L0-L5 全绿 exit 0。
+- **兄弟仓同步清单**：vue/react/angular（及各端）角色菜单授权页数据源=应用切换器当前选中项（不是页内下拉、不是全量合树），勾选摘要卡删除；contract-test 无涉（纯前端展示面）。
+
 15. **功能树全量 GA + 用户管理菜单/页（批 21，2026-11-07 人裁指令「function-tree 打算让全部上线，请处理。另外增加用户管理菜单，放到租户管理前面」）**
-   - **功能树 GA（REQ-2026-038）**：mirror 13 行 开发中→已上线（--apply 免批 GA 翻转凭 REQ 验收记录）；shared SSOT 15 变更走人批正门（--approve，含同 13 行 GA + M01.F05 新增）——**教训在案**：树写入必须一笔 Edit 落完（hook 逐笔校验 sha，多笔=首笔焚令牌）；首笔事故后重提案重批（提案 summary 留【重提-令牌首笔即焚事故】审计前缀），二批后逐笔落完。全树现 0 数据行「开发中」。
-   - **新功能 M01.F05 平台用户管理**：shared 人批新增 F05 + F05.I01（用户列表·平台级）；mirror 随后 --apply 镜像登记（reason 须引 REQ-YYYY-NNN，免批校验必带）。
-   - **页面**：`src/app/admin/users/page.tsx` 新文件（只读列表：搜索框 username/email contains + 表格 用户名/邮箱/状态；数据源 `useAdminUsersListSysUsers`（批 18 op）；状态徽章契约三态 启用/已邀请/已禁用；wrapper 挂 `data-fn=M01.F05.I01`）。
-   - **导航**：`src/components/app/nav-items.tsx` 新增「用户管理」组（置租户管理组**前面**，UserCog 图标，`to=/admin/users`，fnId=M01.F05.I01）；PATH_SEGMENT_LABELS 自动推导 users 段名（批 7 机制白吃）。
-   - **L5 UI 入口锚**：whoami（M01.F01.I01）翻已上线后 L5 报「无 UI 入口」——前端消费 2026-11-04 起改走登录会话（user-menu 会话态），API 路由保留；`src/app/api/v1/me/route.ts` 头部补 `// @entry M01.F01.I01` 标准形状锚（非标准写法不识别）。
-   - 测试（TDD 红→绿）：`admin-users-page.test.tsx` 新文件 +5（行渲染/三态徽章/data-fn/搜索参数透传/只读无写按钮）、`nav-modules.test.tsx` 重构（三组层序 用户管理→租户管理→应用管理 + M01.F05.I01 断言）。全量 141 passed + 5 skipped；门禁 L0-L5 全绿 exit 0。
-   - 测试坑复证：orval hook 桩载荷在 `data.data`（queryResult 包一层 AxiosResponse.data），本批再踩一次多包一层致列表恒空（批 10 注记同坑）。
-   - **兄弟仓同步清单**：①各前端仓 mirror 树同批 GA 翻转（各仓 --apply 免批，引 REQ-2026-038）+ M01.F05 镜像登记；②vue/react/angular（及各端）用户管理菜单+页同款回放（菜单置租户管理前、/admin/users 只读列表）；③shared 树已收口（其他仓 mirror 只镜像 shared 现状，无需再动 shared）。contract-test 无涉（listSysUsers live 断言批 18 已挂）。
+
+- **功能树 GA（REQ-2026-038）**：mirror 13 行 开发中→已上线（--apply 免批 GA 翻转凭 REQ 验收记录）；shared SSOT 15 变更走人批正门（--approve，含同 13 行 GA + M01.F05 新增）——**教训在案**：树写入必须一笔 Edit 落完（hook 逐笔校验 sha，多笔=首笔焚令牌）；首笔事故后重提案重批（提案 summary 留【重提-令牌首笔即焚事故】审计前缀），二批后逐笔落完。全树现 0 数据行「开发中」。
+- **新功能 M01.F05 平台用户管理**：shared 人批新增 F05 + F05.I01（用户列表·平台级）；mirror 随后 --apply 镜像登记（reason 须引 REQ-YYYY-NNN，免批校验必带）。
+- **页面**：`src/app/admin/users/page.tsx` 新文件（只读列表：搜索框 username/email contains + 表格 用户名/邮箱/状态；数据源 `useAdminUsersListSysUsers`（批 18 op）；状态徽章契约三态 启用/已邀请/已禁用；wrapper 挂 `data-fn=M01.F05.I01`）。
+- **导航**：`src/components/app/nav-items.tsx` 新增「用户管理」组（置租户管理组**前面**，UserCog 图标，`to=/admin/users`，fnId=M01.F05.I01）；PATH_SEGMENT_LABELS 自动推导 users 段名（批 7 机制白吃）。
+- **L5 UI 入口锚**：whoami（M01.F01.I01）翻已上线后 L5 报「无 UI 入口」——前端消费 2026-11-04 起改走登录会话（user-menu 会话态），API 路由保留；`src/app/api/v1/me/route.ts` 头部补 `// @entry M01.F01.I01` 标准形状锚（非标准写法不识别）。
+- 测试（TDD 红→绿）：`admin-users-page.test.tsx` 新文件 +5（行渲染/三态徽章/data-fn/搜索参数透传/只读无写按钮）、`nav-modules.test.tsx` 重构（三组层序 用户管理→租户管理→应用管理 + M01.F05.I01 断言）。全量 141 passed + 5 skipped；门禁 L0-L5 全绿 exit 0。
+- 测试坑复证：orval hook 桩载荷在 `data.data`（queryResult 包一层 AxiosResponse.data），本批再踩一次多包一层致列表恒空（批 10 注记同坑）。
+- **兄弟仓同步清单**：①各前端仓 mirror 树同批 GA 翻转（各仓 --apply 免批，引 REQ-2026-038）+ M01.F05 镜像登记；②vue/react/angular（及各端）用户管理菜单+页同款回放（菜单置租户管理前、/admin/users 只读列表）；③shared 树已收口（其他仓 mirror 只镜像 shared 现状，无需再动 shared）。contract-test 无涉（listSysUsers live 断言批 18 已挂）。
+
 16. **应用维护/菜单管理四条人工测试反馈（批 22，2026-11-07，全 TDD 红→绿，门禁 L0-L5 全绿 exit 0）**
-   - **① 编辑应用保存 400**：PATCH 口 zod `status: z.enum(["active","disabled"])` 偏离契约（UpdateOAuthClientRequest.status?: int32），页面按契约发数字 → 400（创建口 union 双收所以创建没事）。修：`admin/clients/[clientId]/route.ts` PATCH 对齐创建口 `z.union([0,1,"active","disabled"])` + 数字落库映射（`typeof status === "number" ? status : …`——原三目把数字 1 也打成 0）。测试 `admin-clients-update.test.ts` 新文件 +3（数字 1/0 落库映射、枚举串兼容）。
-   - **② 应用列表状态徽章 启用/停用**：`admin/clients/page.tsx` StatusBadge 传 `CLIENT_STATUS_LABELS`（原默认文案 活跃/已暂停）。测试 `client-list.test.tsx` +1（行内徽章与切换按钮同文案 → getAllByText 计数断言）。
-   - **③ 菜单树类型列 分组/页面/操作**：契约 SysMenuType=directory/menu/button 全链一致，但树单元格渲染旧文案 目录/菜单/按钮（菜单永远落 else 显示「菜单」）。修：`menus/page.tsx` 映射 分组/页面/操作；顺手把谎报的 as cast `"group"|"page"|"action"` 改真（`"directory"|"menu"|"button"`）。测试 `app-menus-page.test.tsx` +1（3 行契约类型逐行断言类型列文本）。
-   - **④ 父菜单下拉树形显示**：原 label 全角缩进缺失（半角空格被 HTML 折叠）= 平铺「code · 名称」。修：抽公共构造器 `tree-table.tsx#treeOptionLabel`（全角空格 U+3000 缩进 + └─ 引导，顶级平文名，只显名称符合批 8 先例），父菜单下拉三处（新建/编辑/移动）统一换用。**坑在案**：App Router 页面文件禁止具名导出（L3 next 类型门 TS2344），构造器必须放公共模块；radix Select 在 Dialog 内 jsdom 开不了窗（焦点陷阱+pointer-events 锁），下拉文案断言走纯函数 + 弹窗锚存在性，开窗复测归人工。测试 `app-menus-page.test.tsx` +1。
-   - 测试基建坑：radix SelectTrigger 会镜像一个隐藏原生 `<select>`（同 testid）——getByTestId 撞双元素，按 `tagName==="BUTTON"` 过滤；jsdom 无 `scrollIntoView`（radix 聚焦项要调），beforeAll polyfill。
-   - **兄弟仓同步清单**：①后端八仓 PATCH status 契约形状自查（数字 int32 必须收——contract-test 若无 PATCH live 断言建议补）；②vue/react/angular（及各端）应用列表徽章 启用/停用、菜单树类型列 分组/页面/操作、父菜单下拉树形缩进同款回放。
-   - **isFirstParty 幻影字段（问询在案，未动）**：应用表单「一方应用（一方应用对租户可见）」hint 无实现支撑——isFirstParty 不在契约、不在 DB、不在任何逻辑，勾选即被 zod 丢弃；同表单 icon/sortOrder 亦超契约（属 sys_menu 域字段）。待人裁：删三字段 or 补实现（改 shared 契约走人批）。
+
+- **① 编辑应用保存 400**：PATCH 口 zod `status: z.enum(["active","disabled"])` 偏离契约（UpdateOAuthClientRequest.status?: int32），页面按契约发数字 → 400（创建口 union 双收所以创建没事）。修：`admin/clients/[clientId]/route.ts` PATCH 对齐创建口 `z.union([0,1,"active","disabled"])` + 数字落库映射（`typeof status === "number" ? status : …`——原三目把数字 1 也打成 0）。测试 `admin-clients-update.test.ts` 新文件 +3（数字 1/0 落库映射、枚举串兼容）。
+- **② 应用列表状态徽章 启用/停用**：`admin/clients/page.tsx` StatusBadge 传 `CLIENT_STATUS_LABELS`（原默认文案 活跃/已暂停）。测试 `client-list.test.tsx` +1（行内徽章与切换按钮同文案 → getAllByText 计数断言）。
+- **③ 菜单树类型列 分组/页面/操作**：契约 SysMenuType=directory/menu/button 全链一致，但树单元格渲染旧文案 目录/菜单/按钮（菜单永远落 else 显示「菜单」）。修：`menus/page.tsx` 映射 分组/页面/操作；顺手把谎报的 as cast `"group"|"page"|"action"` 改真（`"directory"|"menu"|"button"`）。测试 `app-menus-page.test.tsx` +1（3 行契约类型逐行断言类型列文本）。
+- **④ 父菜单下拉树形显示**：原 label 全角缩进缺失（半角空格被 HTML 折叠）= 平铺「code · 名称」。修：抽公共构造器 `tree-table.tsx#treeOptionLabel`（全角空格 U+3000 缩进 + └─ 引导，顶级平文名，只显名称符合批 8 先例），父菜单下拉三处（新建/编辑/移动）统一换用。**坑在案**：App Router 页面文件禁止具名导出（L3 next 类型门 TS2344），构造器必须放公共模块；radix Select 在 Dialog 内 jsdom 开不了窗（焦点陷阱+pointer-events 锁），下拉文案断言走纯函数 + 弹窗锚存在性，开窗复测归人工。测试 `app-menus-page.test.tsx` +1。
+- 测试基建坑：radix SelectTrigger 会镜像一个隐藏原生 `<select>`（同 testid）——getByTestId 撞双元素，按 `tagName==="BUTTON"` 过滤；jsdom 无 `scrollIntoView`（radix 聚焦项要调），beforeAll polyfill。
+- **兄弟仓同步清单**：①后端八仓 PATCH status 契约形状自查（数字 int32 必须收——contract-test 若无 PATCH live 断言建议补）；②vue/react/angular（及各端）应用列表徽章 启用/停用、菜单树类型列 分组/页面/操作、父菜单下拉树形缩进同款回放。
+- **isFirstParty 幻影字段（问询在案，未动）**：应用表单「一方应用（一方应用对租户可见）」hint 无实现支撑——isFirstParty 不在契约、不在 DB、不在任何逻辑，勾选即被 zod 丢弃；同表单 icon/sortOrder 亦超契约（属 sys_menu 域字段）。待人裁：删三字段 or 补实现（改 shared 契约走人批）。
+
 17. **应用表单幻影字段删除（批 23，2026-11-07 人裁「删掉」，TDD 红→绿，门禁 L0-L5 全绿 exit 0）**
-   - 删 `admin/clients/page.tsx` 表单三控件：一方应用（isFirstParty，hint「一方应用对租户可见」）/ 图标（icon）/ 排序（sortOrder）——契约（Create/UpdateOAuthClientRequest）、DB（oauth_client 列）、业务逻辑三处全无，提交后被 zod 静默丢弃，界面许诺不存在的能力。
-   - 同步清 payload 面：toClientInput / onUpdate data / initialValues / AppRow 接口全部移除三字段。**seed fixture（`src/seeds/oauth_client.json`）isFirstParty 数据面遗留未动**（zod 丢弃无害，非 UI 面，另批议）。
-   - 测试 `client-list.test.tsx` +2（新建/编辑弹窗断言 一方应用/图标/排序 不出现、真实字段 客户端 ID/状态 仍在）。全量 149 passed + 5 skipped。
-   - **兄弟仓同步清单**：vue/react/angular（及各端）应用表单同删三幻影控件（各端表单若同病）。契约/DB/后端无涉（字段本来就不存在）。
+
+- 删 `admin/clients/page.tsx` 表单三控件：一方应用（isFirstParty，hint「一方应用对租户可见」）/ 图标（icon）/ 排序（sortOrder）——契约（Create/UpdateOAuthClientRequest）、DB（oauth_client 列）、业务逻辑三处全无，提交后被 zod 静默丢弃，界面许诺不存在的能力。
+- 同步清 payload 面：toClientInput / onUpdate data / initialValues / AppRow 接口全部移除三字段。**seed fixture（`src/seeds/oauth_client.json`）isFirstParty 数据面遗留未动**（zod 丢弃无害，非 UI 面，另批议）。
+- 测试 `client-list.test.tsx` +2（新建/编辑弹窗断言 一方应用/图标/排序 不出现、真实字段 客户端 ID/状态 仍在）。全量 149 passed + 5 skipped。
+- **兄弟仓同步清单**：vue/react/angular（及各端）应用表单同删三幻影控件（各端表单若同病）。契约/DB/后端无涉（字段本来就不存在）。
 
 ### Removed — M00.F02.I06/I07 邀请链本仓退役（人裁 2026-11-04，范围=仅本仓；invited 状态枚举保留）
 

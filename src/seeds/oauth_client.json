@@ -65,9 +65,14 @@
     "status": 1,
     "clientId": "saas-console",
     "clientSecret": "console-secret",
-    "redirectUris": [],
-    "scopes": [],
-    "grantTypes": [],
+    "redirectUris": [
+      "https://lab-nextjs.xiangru.uk/login",
+      "https://lab-react.xiangru.uk/login",
+      "https://lab-vue.xiangru.uk/login",
+      "saasidentity://oauth/callback"
+    ],
+    "scopes": ["openid", "profile"],
+    "grantTypes": ["authorization_code", "refresh_token"],
     "isFirstParty": true,
     "createdAt": "2026-01-01T00:00:00Z",
     "updatedAt": "2026-09-11T00:00:00Z",
