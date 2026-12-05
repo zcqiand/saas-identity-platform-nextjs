@@ -4,7 +4,7 @@
 // 批 19：页内「选择应用」下拉移除
 // 批 20（2026-11-07）：显示**当前应用**（头部应用切换器选中项）的菜单；当前授权摘要卡片删除
 import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { TestProviders, queryResult, mutStub } from "../state-helpers";
 import RoleMenuGrantPage from "../../src/app/tenants/[tenantId]/roles/[roleId]/menus/page";
 
@@ -115,5 +115,25 @@ describe("角色菜单授权（批 14/15）", () => {
     expect(checkbox.checked).toBe(true);
     const child = rows[1]!.querySelector('input[type="checkbox"]') as HTMLInputElement;
     expect(child.checked).toBe(false);
+  });
+
+  // 覆盖式 useEffect 初始化缺陷钉面（2026-12-06 人裁 bug 修复，CI run 47539099788
+  // 超时例同根）：清空后授权数据（重）到达不得冲掉用户编辑。hook 桩每渲染给新
+  // data 引用（=数据到达的确定性模拟），点击引发的重渲染上现覆盖式 effect 即把
+  // 清空冲回 保存 (1)。修复=dirty 守卫。
+  it("清空后授权数据（重）到达不冲掉用户清空", async () => {
+    renderPage();
+    await screen.findAllByTestId("menu-grant-row");
+    const clearBtn = screen
+      .getAllByRole("button")
+      .find((b) => b.getAttribute("data-fn") === "M00.F04.I04") as HTMLElement;
+    const saveBtn = () =>
+      screen
+        .getAllByRole("button")
+        .find((b) => b.getAttribute("data-fn") === "M00.F04.I03") as HTMLElement;
+    fireEvent.click(clearBtn);
+    await waitFor(() => {
+      expect(saveBtn().textContent).toBe("保存 (0)");
+    });
   });
 });

@@ -4,6 +4,7 @@
 
 ## [Unreleased]
 
+- fix(role-menu-grant 覆盖式初始化 2026-12-06 人裁 bug 修复)：页面侧 dirty 守卫——用户勾选/清空后 grant 数据（重）到达不再冲掉编辑（正源本仓，react 仓镜像同批）。红证=桩环境点击引发的重渲染即冲回（`expected '保存 (1)' to be '保存 (0)'`，L4 红证 2026-12-06T07:10）；CI run 47539099788（react 仓）超时例=本缺陷时序形态。测试侧钉面用例「清空后授权数据（重）到达不冲掉用户清空」同批落地。
 - fix(tenant 两态正典 2026-12-05 人裁，suite ADR-0057)：admin/tenants 两路由
   （route.ts + [id]/route.ts）读写两侧切 `@/lib/status` 新增
   `tenantStatusFromSmallint/tenantStatusToSmallint`（1=active / 0=suspended，
