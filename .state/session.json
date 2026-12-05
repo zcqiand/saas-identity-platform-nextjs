@@ -1,27 +1,18 @@
 {
-  "schema": 2,
-  "project": "saas-identity-platform-nextjs",
-  "current_task": "5.91 闭账：pull-schema 剥 .op(*_ops) 噪音 + schema.ts rebaseline（6435306）+ 5.73② prettier 归位（21bf915）；批尾 unit gate r4 EXIT=0（drift 假红根治）",
-  "last_session_at": "2026-09-21",
-  "last_session_summary": "5.91：drizzle-kit opclass 标注随库 OID 布局漂移（uuid_ops/text_ops 错挂 varchar 列），pull-schema 内建 sed 剥离后双库输出字节一致；saas_test 按 migrate 建序重建（种子 5/4/3+41 menu 回灌）。同款 latent 面 lab-nextjs 已登记",
+  "current_task": "tenant 两态收敛批收官（2026-12-05，ADR-0057，commit fda96b9）",
   "done": [
-    "2026-11-18 UI chip 批（未提交，见 dont）：src/components/user-menu.tsx trigger variant ghost→outline（与租户 chip 同款，2026-11-18 用户截图裁定；lab app-shell 同批已提交 1dd5a4c）+ tests/integration/user-menu.test.tsx 新增样式面用例，目标文件 3/3 绿；全门红根因=shared manifest count 41 vs sys_menu.json 42 行（dfd7f09 漏 bump）→ shared 3e5ad11 已修，双门 EXIT=0。注：user-menu.tsx 本体为 untracked 在途批文件，本批只动其 variant 一行",
-    "成员域扁平 TenantMemberUserView + src/lib/member-roles.ts 入库",
-    "roles 列表 orderBy created_at asc, id asc（此前 DESC 与 oracle 分叉）",
-    "login availableTenants 空订阅退化不过滤；me 三端点 ADR-0032 形态",
-    "deploy 脚本 + .env.example 同步；门禁全绿",
-    "Task 6 收口：--all 三轮判读，canonical 绿（R1）；R2/R3 环境类红定性 + 树还原"
+    "fda96b9：src/lib/status.ts 加 tenantStatusFrom/ToSmallint 两态正本；admin/tenants 两路由私有 2=suspended 映射退役切 @/lib/status 正本；scripts/seed-db.mjs（prod 镜像首启灌库面）同批 tenantStatusToSmallint；tests/tenant-status-mapping.test.ts 新件（lib 映射 + 私有灌库面 dynamic import 同义钉面）；CHANGELOG；红先（手动 --to red→L4 红证→--to green）；全门 L0-L5 exit 0",
+    "live 证实：重浇后 GET /admin/tenants acme=active / initech=suspended；CT live 双靶 15/15 含 I63"
   ],
-  "next": [
-    "无代码欠账；剩余项见 docs/superpowers/plans/2026-09-18-family-leftovers-remediation.md"
-  ],
-  "open_questions": [
-    "评审非阻塞项：clientId ?? '' 是否改 fail-fast（ADR-0019 口径，未动）"
-  ],
+  "next": "无代码欠账。挂账：vue/angular 同款回放另批（纯两态展示零改动已摸底）；src/seeds 打包副本与 shared seeds 同步纪律在册（本批 seed JSON 零改动故不触发）",
+  "open_questions": [],
   "dont": [
-    "2026-11-18：工作区有 admin-users/app-switcher/user-menu.tsx 等大块在途批（多文件 untracked，非本会话产物）——chip 批改动留工作区不代提交，待其归属批次一并收口",
-    "route handler 顶层禁止 requireEnv（Docker build 崩）；必须惰性求值",
-    "L4.db.drift 门认 DATABASE_URL：--all 场景误连 lab_test 会用 lab 表改写 src/db/schema.ts（Task 6 两次实证，已 git checkout 还原）"
+    "route handler 顶层禁 requireEnv（Docker build 崩）；必须惰性求值",
+    "tenant 域映射唯一正本在 @/lib/status（tenantStatusFrom/ToSmallint），admin/tenants 两路由禁再写私有映射",
+    "私有 scripts/seed-db.mjs 是 prod 镜像首启灌库面——tenant 映射改动必须与 shared 同批，测试经 dynamic import 钉面",
+    "L4.db.drift 门认 DATABASE_URL——--all 场景误连 lab 库会改写 src/db/schema.ts"
   ],
-  "active_branch": "master"
+  "last_gate_passed_at": "2026-12-05 (L0-L5 全绿)",
+  "active_branch": "master",
+  "last_session_summary": "两态批 T2：读写两侧切正本 + 私有灌库面同批 + 测试钉面，fda96b9"
 }
