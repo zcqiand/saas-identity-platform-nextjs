@@ -54,8 +54,7 @@ const require = createRequire(resolve(NEXTJS_ROOT, "package.json"));
 const pg = require("pg");
 
 const DATABASE_URL =
-  process.env.DATABASE_URL ??
-  "postgresql://postgres:postgres@127.0.0.1:54321/saas_dev";
+  process.env.DATABASE_URL ?? "postgresql://postgres:postgres@127.0.0.1:54321/saas_dev";
 
 const ZERO_UUID = "00000000-0000-0000-0000-000000000000";
 // 家族默认 client（fixture 的租户订阅都指向 lab-management）
@@ -63,8 +62,7 @@ const DEFAULT_CLIENT_ID = "lab-management";
 // tenant_application 固定 id：可读 UUID（0000..-d0..-..-..-000N，N=租户序号）
 const TENANT_APP_ID_PREFIX = "00000000-0000-0000-0000-d0000000000";
 
-const UUID_RE =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // ── 任意 id -> 合法 uuid（合法则透传，否则 fail-fast）───────────────────────
 // 种子 ID 已收敛为可读 UUID 字面量（原 shared V016 约定，msw JSON 同步改写），
@@ -86,9 +84,7 @@ function loadJson(name) {
       // try next candidate
     }
   }
-  throw new Error(
-    `seed '${name}' not found in any of: ${SEEDS_CANDIDATE_DIRS.join(", ")}`,
-  );
+  throw new Error(`seed '${name}' not found in any of: ${SEEDS_CANDIDATE_DIRS.join(", ")}`);
 }
 
 const client = new pg.Client({
@@ -110,13 +106,16 @@ async function insertAll(table, columns, rows) {
 // 与 src/lib/member-roles.ts MEMBER_STATUS_TO_SMALLINT 同源）
 const statusToSmallint = (s) =>
   typeof s === "number" ? s : s === "active" ? 1 : s === "invited" ? 2 : s === "suspended" ? 3 : 0;
+// tenant 域两态正典（2026-12-05 人裁，suite ADR-0057）：tenant 表 status smallint
+// 只有 1=active / 0=suspended——与 shared scripts/seed-db.mjs 同名导出同义，
+// prod 镜像首启灌库面不得复发 initech=3 旧态。导出供测试钉面。
+const tenantStatusToSmallint = (s) => (typeof s === "number" ? s : s === "active" ? 1 : 0);
+export { tenantStatusToSmallint };
 // msw menu type → sys_menu.type smallint（与 nextjs/aspnetcore 一致：group=1 page=2）
 const menuTypeToSmallint = (t) => (t === "directory" ? 1 : t === "menu" ? 2 : 3);
 
 try {
-  console.log(
-    `[seed-db] 连接 ${DATABASE_URL.replace(/:[^:@/]+@/, ":***@")} ...`,
-  );
+  console.log(`[seed-db] 连接 ${DATABASE_URL.replace(/:[^:@/]+@/, ":***@")} ...`);
   await client.connect();
   console.log("[seed-db] 已连接。");
 
@@ -151,8 +150,12 @@ try {
     "tenant",
     ["id", "tenant_key", "name", "status", "created_at", "updated_at"],
     tenants.map((t) => [
-      resolveId(t.id), t.tenantKey, t.name, statusToSmallint(t.status),
-      t.createdAt, t.updatedAt,
+      resolveId(t.id),
+      t.tenantKey,
+      t.name,
+      tenantStatusToSmallint(t.status),
+      t.createdAt,
+      t.updatedAt,
     ]),
   );
   console.log(`[seed-db] tenant: ${tenants.length}`);
@@ -161,18 +164,34 @@ try {
   await insertAll(
     "oauth_client",
     [
-      "id", "client_id", "client_secret", "client_name",
-      "grant_types", "redirect_uris", "scopes",
-      "access_token_validity", "refresh_token_validity",
-      "auto_approve", "status", "created_at", "updated_at",
+      "id",
+      "client_id",
+      "client_secret",
+      "client_name",
+      "grant_types",
+      "redirect_uris",
+      "scopes",
+      "access_token_validity",
+      "refresh_token_validity",
+      "auto_approve",
+      "status",
+      "created_at",
+      "updated_at",
     ],
     apps.map((a) => [
-      resolveId(a.id), a.clientId, a.clientSecret, a.clientName,
-      (a.grantTypes ?? []).join(","), (a.redirectUris ?? []).join(","),
+      resolveId(a.id),
+      a.clientId,
+      a.clientSecret,
+      a.clientName,
+      (a.grantTypes ?? []).join(","),
+      (a.redirectUris ?? []).join(","),
       (a.scopes ?? []).join(","),
-      7200, 2592000,
-      a.isFirstParty === true, statusToSmallint(a.status),
-      a.createdAt, a.updatedAt,
+      7200,
+      2592000,
+      a.isFirstParty === true,
+      statusToSmallint(a.status),
+      a.createdAt,
+      a.updatedAt,
     ]),
   );
   console.log(`[seed-db] oauth_client: ${apps.length}`);
@@ -182,8 +201,14 @@ try {
     "sys_user",
     ["id", "username", "password", "email", "mobile", "status", "created_at", "updated_at"],
     users.map((u) => [
-      resolveId(u.id), u.username, "plain:dev123456", u.email, null,
-      statusToSmallint(u.status), u.createdAt, u.updatedAt,
+      resolveId(u.id),
+      u.username,
+      "plain:dev123456",
+      u.email,
+      null,
+      statusToSmallint(u.status),
+      u.createdAt,
+      u.updatedAt,
     ]),
   );
   console.log(`[seed-db] sys_user: ${users.length}`);
@@ -192,13 +217,28 @@ try {
   await insertAll(
     "sys_role",
     [
-      "id", "tenant_id", "client_id", "role_code", "role_name",
-      "description", "is_preset", "status", "created_at", "updated_at",
+      "id",
+      "tenant_id",
+      "client_id",
+      "role_code",
+      "role_name",
+      "description",
+      "is_preset",
+      "status",
+      "created_at",
+      "updated_at",
     ],
     roles.map((r) => [
-      resolveId(r.id), resolveId(r.tenantId), r.clientId ?? DEFAULT_CLIENT_ID,
-      r.roleCode, r.roleName, r.description ?? null, r.isPreset ?? true,
-      r.status ?? 1, r.createdAt, r.updatedAt,
+      resolveId(r.id),
+      resolveId(r.tenantId),
+      r.clientId ?? DEFAULT_CLIENT_ID,
+      r.roleCode,
+      r.roleName,
+      r.description ?? null,
+      r.isPreset ?? true,
+      r.status ?? 1,
+      r.createdAt,
+      r.updatedAt,
     ]),
   );
   console.log(`[seed-db] sys_role: ${roles.length}`);
@@ -210,10 +250,14 @@ try {
     memberships.map((m) => {
       const user = users.find((u) => u.id === m.userId);
       return [
-        resolveId(m.id), resolveId(m.tenantId), resolveId(m.userId),
+        resolveId(m.id),
+        resolveId(m.tenantId),
+        resolveId(m.userId),
         user?.username ?? null,
         m.roleIds?.length === 1 && m.roleIds[0].endsWith("00000000001"), // 首角色是 admin 视为 owner
-        statusToSmallint(m.status), m.joinedAt, m.joinedAt,
+        statusToSmallint(m.status),
+        m.joinedAt,
+        m.joinedAt,
       ];
     }),
   );
@@ -230,8 +274,12 @@ try {
     "tenant_application",
     ["id", "tenant_id", "client_id", "status", "expire_time", "created_at"],
     tenants.map((t, i) => [
-      `${TENANT_APP_ID_PREFIX}${i + 1}`, resolveId(t.id), DEFAULT_CLIENT_ID,
-      1, "2027-12-31T23:59:59Z", t.createdAt,
+      `${TENANT_APP_ID_PREFIX}${i + 1}`,
+      resolveId(t.id),
+      DEFAULT_CLIENT_ID,
+      1,
+      "2027-12-31T23:59:59Z",
+      t.createdAt,
     ]),
   );
   console.log(`[seed-db] tenant_application: ${tenants.length}`);
@@ -241,16 +289,32 @@ try {
   await insertAll(
     "sys_menu",
     [
-      "id", "client_id", "parent_id", "title", "type",
-      "path", "component", "perms", "icon", "sort_order", "status", "created_at",
+      "id",
+      "client_id",
+      "parent_id",
+      "title",
+      "type",
+      "path",
+      "component",
+      "perms",
+      "icon",
+      "sort_order",
+      "status",
+      "created_at",
     ],
     menus.map((m) => [
       resolveId(m.id),
       appCodeById.get(m.clientId) ?? DEFAULT_CLIENT_ID,
       m.parentId ? resolveId(m.parentId) : ZERO_UUID,
-      m.title, menuTypeToSmallint(m.type),
-      m.path ?? null, null, null, m.icon ?? null,
-      m.sortOrder ?? 0, 1, m.createdAt,
+      m.title,
+      menuTypeToSmallint(m.type),
+      m.path ?? null,
+      null,
+      null,
+      m.icon ?? null,
+      m.sortOrder ?? 0,
+      1,
+      m.createdAt,
     ]),
   );
   console.log(`[seed-db] sys_menu: ${menus.length}`);
@@ -281,15 +345,19 @@ try {
 
   // ── 验证 count ────────────────────────────────────────────────────────────
   const tables = [
-    "tenant", "oauth_client", "sys_user", "sys_role",
-    "tenant_member", "tenant_member_role", "tenant_application",
-    "sys_menu", "sys_role_menu",
+    "tenant",
+    "oauth_client",
+    "sys_user",
+    "sys_role",
+    "tenant_member",
+    "tenant_member_role",
+    "tenant_application",
+    "sys_menu",
+    "sys_role_menu",
   ];
   console.log("\n[seed-db] 验证（各表行数）：");
   for (const t of tables) {
-    const { rows } = await client.query(
-      `SELECT count(*)::int AS c FROM ${t}`,
-    );
+    const { rows } = await client.query(`SELECT count(*)::int AS c FROM ${t}`);
     console.log(`  ${t.padEnd(26)} ${rows[0].c}`);
   }
   console.log("\n[seed-db] ✅ 灌库完成。");

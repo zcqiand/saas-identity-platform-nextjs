@@ -4,6 +4,14 @@
 
 ## [Unreleased]
 
+- fix(tenant 两态正典 2026-12-05 人裁，suite ADR-0057)：admin/tenants 两路由
+  （route.ts + [id]/route.ts）读写两侧切 `@/lib/status` 新增
+  `tenantStatusFromSmallint/tenantStatusToSmallint`（1=active / 0=suspended，
+  非 1 即停用）——私有 2=suspended 映射退役（与 shared 灌库 initech=3 错位，
+  停用租户线上呈启用，react 镜像批终审引信；全家族两态收敛批）。红先：
+  tests/tenant-status-mapping.test.ts（L4 FAIL 实录 19:56:05）后实现。
+  兄弟仓同步清单：shared / contract-test / springboot / fastapi / rails /
+  laravel / aspnetcore / django 同批。
 - fix(src/seeds 漂移同步 2026-12-03)：`src/seeds/` 四文件（manifest/oauth_client/sys_menu/sys_role_menu）从 shared seeds 重新同步——shared 2026-11-18 批（dfd7f09 加「样品界面」菜单 910000000028、sys_menu 41→42、role_menu 授权随动、oauth_client 描述微调）未回放本仓打包副本。背景：src/seeds 是 prod 镜像首启灌库的打包面（Dockerfile COPY，镜像内无 shared sibling），无自动同步工具，手工回放漂了一批；saas_prod 演示库刷新（2026-12-03）经 src/seeds 面灌出 41 菜单旧态后同批收口。纪律（2026-12-03 人批）：**shared seeds 变更须同批回放 src/seeds**；同步脚本化另批人批（scripts/ 通道）。
 - chore(REQ-2026-038 收官批 2026-12-02)：①邀请链退役 I42/I43 CT 同批同步——contract-test `tenant-members-write-2.test.ts` 比对收窄 targets 去 nextjs（shared 契约 invitations op 退役挂账另批走人批正门，ADR-0029）；②`gen-shared` 刷 marker 至 shared 5012195（f847c28 admin-users 契约补登 + SysUser.password optional 的消费侧对齐，五仓 marker 收敛批成员）。
 - chore(rename): 系统显示名统一（suite 全家族批）——「实验室管理系统」→「建筑工程实验室管理系统」；「身份平台」名称位（标题/品牌/包描述/UI 标签）→「SaaS 多租户多应用身份平台」，行文短称保留。同批兄弟仓同节奏提交。

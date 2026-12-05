@@ -14,6 +14,9 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { tenant } from "@/db/schema";
 import { verifyPathTenant, tenantGuardErrorToNextResponse } from "@/lib/tenant-guard";
+// 两态正典映射唯一正本在 @/lib/status（2026-12-05 人裁 ADR-0057；此前 2=suspended
+// 与 shared 灌库错位，同批收敛）
+import { tenantStatusFromSmallint, tenantStatusToSmallint } from "@/lib/status";
 
 const UpdateTenantBody = z.object({
   name: z.string().min(2).max(128).optional(),
@@ -29,15 +32,6 @@ const tenantFields = {
   createdAt: tenant.createdAt,
   updatedAt: tenant.updatedAt,
 };
-
-function statusToSmallint(s: "active" | "suspended" | undefined): number | undefined {
-  if (s === undefined) return undefined;
-  return s === "suspended" ? 2 : 1;
-}
-
-function statusFromSmallint(n: number): "active" | "suspended" {
-  return n === 2 ? "suspended" : "active";
-}
 
 async function getTenantById(id: string) {
   const rows = await db.select(tenantFields).from(tenant).where(eq(tenant.id, id)).limit(1);
@@ -55,7 +49,7 @@ export async function GET(
     if (!t) {
       return NextResponse.json({ code: "NOT_FOUND", message: "Tenant not found" }, { status: 404 });
     }
-    return NextResponse.json({ ...t, status: statusFromSmallint(t.status) });
+    return NextResponse.json({ ...t, status: tenantStatusFromSmallint(t.status) });
   } catch (e) {
     const guardResp = tenantGuardErrorToNextResponse(e);
     if (guardResp) return guardResp;
@@ -86,12 +80,12 @@ export async function PATCH(
     const patch: Record<string, unknown> = { updatedAt: new Date().toISOString() };
     if (name !== undefined) patch.name = name;
     if (tenantKey !== undefined) patch.tenantKey = tenantKey;
-    const statusNum = statusToSmallint(status);
+    const statusNum = tenantStatusToSmallint(status);
     if (statusNum !== undefined) patch.status = statusNum;
 
     if (Object.keys(patch).length === 1) {
       // 仅 updatedAt
-      return NextResponse.json({ ...existing, status: statusFromSmallint(existing.status) });
+      return NextResponse.json({ ...existing, status: tenantStatusFromSmallint(existing.status) });
     }
 
     const [updated] = await db
@@ -105,7 +99,7 @@ export async function PATCH(
         { status: 404 },
       );
     }
-    return NextResponse.json({ ...updated, status: statusFromSmallint(updated.status) });
+    return NextResponse.json({ ...updated, status: tenantStatusFromSmallint(updated.status) });
   } catch (e) {
     const guardResp = tenantGuardErrorToNextResponse(e);
     if (guardResp) return guardResp;

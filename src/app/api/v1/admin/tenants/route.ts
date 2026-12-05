@@ -20,6 +20,7 @@ import { db } from "@/db";
 import { tenant, tenantMember, tenantApplication, oauthClient } from "@/db/schema";
 import { verifyPathTenant, tenantGuardErrorToNextResponse } from "@/lib/tenant-guard";
 import { claimsFromAuthHeader, JwtParseError } from "@/lib/jwt";
+import { tenantStatusFromSmallint, tenantStatusToSmallint } from "@/lib/status";
 
 const PAGE_DEFAULT = 20;
 const PAGE_MAX = 100;
@@ -39,14 +40,8 @@ const tenantFields = {
   updatedAt: tenant.updatedAt,
 };
 
-function statusToSmallint(s: "active" | "suspended" | undefined): number {
-  if (s === "suspended") return 2;
-  return 1; // active 或缺省
-}
-
-function statusFromSmallint(n: number): "active" | "suspended" {
-  return n === 2 ? "suspended" : "active";
-}
+// 两态正典映射唯一正本在 @/lib/status（2026-12-05 人裁 ADR-0057；此前本路由
+// 私有 2=suspended 与 shared 灌库 initech=3 错位，停用租户线上呈启用——收敛引信）
 
 export async function GET(req: NextRequest): Promise<NextResponse> {
   try {
@@ -69,7 +64,7 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
       .orderBy(sql`created_at DESC`);
 
     return NextResponse.json({
-      items: items.map((t) => ({ ...t, status: statusFromSmallint(t.status) })),
+      items: items.map((t) => ({ ...t, status: tenantStatusFromSmallint(t.status) })),
       page,
       pageSize,
       total,
@@ -97,7 +92,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       .values({
         tenantKey,
         name,
-        status: statusToSmallint(status),
+        status: tenantStatusToSmallint(status),
       })
       .returning(tenantFields);
     if (!created) {
@@ -137,7 +132,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     }
     return NextResponse.json({
       ...created,
-      status: statusFromSmallint(created.status),
+      status: tenantStatusFromSmallint(created.status),
     });
   } catch (e) {
     const guardResp = tenantGuardErrorToNextResponse(e);
