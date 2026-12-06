@@ -34,7 +34,7 @@
 
 import { createRequire } from "node:module";
 import { resolve, dirname } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { readFileSync } from "node:fs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -114,7 +114,15 @@ export { tenantStatusToSmallint };
 // msw menu type → sys_menu.type smallint（与 nextjs/aspnetcore 一致：group=1 page=2）
 const menuTypeToSmallint = (t) => (t === "directory" ? 1 : t === "menu" ? 2 : 3);
 
-try {
+// main-guard（2026-12-06 CI 假红根修）：tests/tenant-status-mapping.test.ts 为钉
+// tenantStatusToSmallint 纯函数直接 import 本脚本——顶层 try 直跑灌库会连
+// DATABASE_URL 兜底默认（127.0.0.1:54321/saas_dev），CI 无该库 → ECONNREFUSED
+// → process.exit(1)（run 47581956791 实锤）；本地 gate 绿是本机 54321 真存在
+// （且每次 gate 顺带重灌 saas_dev 的副作用）。guard 后 import 零副作用，CLI
+// 直跑行为不变（if (isMain) try … finally 合法形状，避免 250 行重排）。
+const isMain = !!process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href;
+
+if (isMain) try {
   console.log(`[seed-db] 连接 ${DATABASE_URL.replace(/:[^:@/]+@/, ":***@")} ...`);
   await client.connect();
   console.log("[seed-db] 已连接。");

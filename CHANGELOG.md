@@ -4,6 +4,7 @@
 
 ## [Unreleased]
 
+- fix(seed-db main-guard 2026-12-06)：scripts/seed-db.mjs 加 `if (isMain) try` 守卫——tests/tenant-status-mapping.test.ts（ADR-0057 批新文件）为钉 tenantStatusToSmallint 纯函数直接 import 本脚本，而脚本顶层直跑灌库且 DATABASE_URL 有 `?? localhost:54321/saas_dev` 兜底默认 → CI（无 54321）ECONNREFUSED → process.exit(1)（run 47581956791 实锤，first CI for fda96b9 批）；本地绿是本机 54321 真存在且每次 gate 顺带重灌 saas_dev（副作用实锤）。guard 后 import 零副作用、纯函数可测、CLI 直跑行为不变（打假库验证仍走连接错误路径）。挂账：seed-db.mjs 的 DATABASE_URL 兜底默认与禁 env 兜底纪律（suite CLAUDE.md §2）张力另批人裁（react 仓 global-setup readDbUrl 已 fail-fast 同款先例）。
 - fix(role-menu-grant 覆盖式初始化 2026-12-06 人裁 bug 修复)：页面侧 dirty 守卫——用户勾选/清空后 grant 数据（重）到达不再冲掉编辑（正源本仓，react 仓镜像同批）。红证=桩环境点击引发的重渲染即冲回（`expected '保存 (1)' to be '保存 (0)'`，L4 红证 2026-12-06T07:10）；CI run 47539099788（react 仓）超时例=本缺陷时序形态。测试侧钉面用例「清空后授权数据（重）到达不冲掉用户清空」同批落地。
 - fix(tenant 两态正典 2026-12-05 人裁，suite ADR-0057)：admin/tenants 两路由
   （route.ts + [id]/route.ts）读写两侧切 `@/lib/status` 新增
