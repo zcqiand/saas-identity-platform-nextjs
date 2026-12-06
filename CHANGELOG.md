@@ -4,6 +4,19 @@
 
 ## [Unreleased]
 
+- refactor(页面单标题收口第二批·扩展 2026-12-06 人裁)：① admin/clients
+  「应用列表 (N)」CardTitle 撤除（第四处，页头 应用维护）——CardHeader 整块
+  退役，import 收窄；② tenants 双标题退役——PageHeader description（管理
+  SaaS 平台上的所有租户账号 + ·已选中 ACME Corp(acme)）与「租户列表 (N)」
+  CardTitle 整撤，selectedKey 兜底链退役（选中态由行高亮承载）。顶栏 whoami
+  徽标本仓无此件（nextjs 无徽标，豁免）；M01.F01.I01 L5 UI 锚由
+  src/app/api/v1/me/route.ts `// @entry` 注释锚承载不动。
+  钉面：client-list「无卡片级复述标题」/ tenant-list「无复述副标题与卡片级
+  标题」与两条 (acme) 复述翻转。红先：L4 红证 2026-12-06T14:50
+  4 failed | 11 passed 实录（phase lock 红进绿出）；修复后两文件 15/15 绿，
+  全量门 L0-L5 exit 0。angular fed4dfe / react cfb1b8f 同批已推；vue 同款卡
+  M01.F01.I01 树退回人批（提案 .state/tree-change.json 已落，--approve 待人）。
+
 - refactor(卡片级复述标题退役 2026-12-06 人裁，页面单标题收口第二批)：
   members「租户成员列表 (N)」/ roles「角色列表 (N)」/ applications
   「租户应用列表 (N)」三页 CardTitle+CardHeader 整块撤除（CardHeader 仅承载

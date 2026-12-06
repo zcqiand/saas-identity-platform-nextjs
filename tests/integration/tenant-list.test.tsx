@@ -54,8 +54,21 @@ describe("M00.F01 租户管理（平台 admin）", () => {
     expect(name).not.toBeDisabled();
   });
 
-  // 2026-11-04 人工测试反馈③：已选中展示 tenantKey（ACME Corp(acme)），不是 UUID 前缀
-  it("点行选中后头部展示 ACME Corp(acme)（tenantKey 而非 UUID 前缀）", async () => {
+  // 2026-12-06 人裁（页面单标题收口第二批扩展）：页头说明副标题与卡片级
+  // 「租户列表 (N)」复述标题退役——页头 h1 已是「租户维护」
+  it("无复述副标题与卡片级标题：页面不出现「租户列表」与职责说明文案", async () => {
+    render(
+      <TestProviders>
+        <TenantListPage />
+      </TestProviders>,
+    );
+    await screen.findAllByTestId("tenant-row");
+    expect(screen.queryByText(/租户列表/), "卡片级复述标题应退役").toBeNull();
+    expect(screen.queryByText("管理 SaaS 平台上的所有租户账号")).toBeNull();
+  });
+
+  // 2026-12-06 人裁：页面单标题收口——已选中复述副标题退役，租户切换器已承载
+  it("点行选中后页面不再出现「已选中 … (acme)」复述", async () => {
     render(
       <TestProviders>
         <TenantListPage />
@@ -63,7 +76,8 @@ describe("M00.F01 租户管理（平台 admin）", () => {
     );
     const rows = await screen.findAllByTestId("tenant-row");
     fireEvent.click(rows[0]!); // 种子首行 = acme
-    expect(await screen.findByText("(acme)")).toBeTruthy();
+    await screen.findAllByTestId("tenant-row");
+    expect(screen.queryByText("(acme)")).toBeNull();
     expect(screen.queryByText(/\(00000000\)/)).toBeNull();
   });
 
@@ -111,7 +125,8 @@ describe("M00.F01 租户管理（平台 admin）", () => {
     expect(dlg.textContent).not.toContain("Code");
   });
 
-  it("已选中描述缺 key 时从租户列表解析 tenantKey 显示 (acme)", async () => {
+  // 2026-12-06 人裁：已选中复述副标题退役（localStorage 还原路径同样不出现）
+  it("localStorage 还原选中后页面不再出现「已选中 … (acme)」复述", async () => {
     window.localStorage.setItem(
       "saas.selected.tenant",
       JSON.stringify({ id: "00000000-0000-0000-0000-000000000001", name: "ACME Corp" }),
@@ -122,7 +137,7 @@ describe("M00.F01 租户管理（平台 admin）", () => {
       </TestProviders>,
     );
     await screen.findAllByTestId("tenant-row");
-    expect(await screen.findByText("(acme)")).toBeTruthy();
+    expect(screen.queryByText("(acme)")).toBeNull();
     expect(screen.queryByText(/\(00000000\)/)).toBeNull();
   });
 });

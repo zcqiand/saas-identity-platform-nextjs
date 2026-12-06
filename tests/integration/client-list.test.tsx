@@ -24,6 +24,18 @@ vi.mock("@/api/endpoints/admin-clients/admin-clients", () => ({
 }));
 
 describe("M04.F01 应用维护（平台 admin）", () => {
+  // 2026-12-06 人裁（页面单标题收口第二批扩展）：卡片级「应用列表 (N)」复述
+  // 标题退役——页头 h1 已是「应用维护」
+  it("无卡片级复述标题：页面不出现「应用列表」文案", async () => {
+    render(
+      <TestProviders>
+        <AppListPage />
+      </TestProviders>,
+    );
+    await screen.findByText("新建应用");
+    expect(screen.queryByText(/应用列表/), "卡片级复述标题应退役").toBeNull();
+  });
+
   it("页标题显示 应用维护，不再叫 应用管理", async () => {
     render(
       <TestProviders>

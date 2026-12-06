@@ -13,7 +13,7 @@ import {
 } from "@/api/endpoints/admin-tenants/admin-tenants";
 import type { CreateTenantRequest, Tenant, UpdateTenantRequest } from "@/api/endpoints.schemas";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import {
   Table,
   TableBody,
@@ -100,30 +100,12 @@ export default function TenantListPage() {
   const [deleteTarget, setDeleteTarget] = useState<Tenant | null>(null);
 
   const tenants = list.data ?? [];
-
-  // 已选中展示 key（2026-11-04 人工测试反馈：ACME Corp(acme)，不显示 UUID 前缀）。
-  // 旧 localStorage 条目缺 key 时从列表按 id 解析 tenantKey 兜底。
-  const selectedKey = selectedTenant
-    ? (tenants.find((t) => t.id === selectedTenant.id)?.tenantKey ??
-      selectedTenant.key ??
-      selectedTenant.id.slice(0, 8))
-    : null;
-
   return (
     <div className="space-y-6">
+      {/* 2026-12-06 人裁（页面单标题收口第二批扩展）：职责说明副标题与「已选中
+          … (key)」复述退役——页头 h1 已是「租户维护」，选中态由行高亮承载 */}
       <PageHeader
         title="租户维护"
-        description={
-          <>
-            管理 SaaS 平台上的所有租户账号
-            {selectedTenant && (
-              <span className="ml-3 text-slate-500 text-xs">
-                · 已选中 <span className="font-medium text-slate-700">{selectedTenant.name}</span>
-                <code className="ml-1 font-mono">({selectedKey})</code>
-              </span>
-            )}
-          </>
-        }
         actions={
           <Button data-fn="M00.F01.I02" onClick={() => setCreateOpen(true)}>
             新建租户
@@ -131,9 +113,6 @@ export default function TenantListPage() {
         }
       />
       <Card>
-        <CardHeader>
-          <CardTitle>租户列表 ({tenants.length})</CardTitle>
-        </CardHeader>
         <CardContent className="px-0">
           {list.isPending ? (
             <LoadingState />
