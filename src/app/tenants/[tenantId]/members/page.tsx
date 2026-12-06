@@ -59,7 +59,7 @@ function normalizeMemberRow(raw: unknown): MemberUserRow {
   return r as unknown as MemberUserRow;
 }
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import {
   Table,
   TableBody,
@@ -260,9 +260,6 @@ export default function UserListPage({ params }: { params: Promise<{ tenantId: s
         }
       />
       <Card>
-        <CardHeader>
-          <CardTitle>租户成员列表 ({users.length})</CardTitle>
-        </CardHeader>
         <CardContent className="px-0">
           {usersQ.isPending ? (
             <LoadingState />

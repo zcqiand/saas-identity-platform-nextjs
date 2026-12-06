@@ -121,8 +121,9 @@ describe("M01.F01 用户管理（tenant-scoped）", () => {
     expect(btn!.textContent).toContain("添加成员");
   });
 
-  // 2026-11-04 人工测试反馈：页面文案统一租户成员域——页头/卡片标题/行删除按钮
-  it("页头为租户成员、卡片标题为租户成员列表、行按钮为移除成员", async () => {
+  // 2026-12-06 人裁（页面单标题收口第二批）：卡片级「租户成员列表 (N)」复述
+  // 标题退役——页头 h1 已是「租户成员」
+  it("页头为租户成员、无卡片级复述标题、行按钮为移除成员", async () => {
     const params = (await Promise.resolve({ tenantId: "abc" })) as unknown as Parameters<
       typeof UserListPage
     >[0]["params"];
@@ -132,7 +133,7 @@ describe("M01.F01 用户管理（tenant-scoped）", () => {
       </TestProviders>,
     );
     await screen.findByText("alice");
-    expect(screen.getByText("租户成员列表 (3)")).toBeTruthy();
+    expect(screen.queryByText(/租户成员列表/), "卡片级复述标题应退役").toBeNull();
     expect(screen.queryByText("用户列表")).toBeNull();
     expect(screen.queryByText("用户管理")).toBeNull();
     expect(screen.getAllByText("移除成员").length).toBe(3);

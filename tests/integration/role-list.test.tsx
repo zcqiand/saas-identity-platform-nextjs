@@ -63,4 +63,19 @@ describe("M02.F01 角色权限（tenant-scoped）", () => {
     await screen.findByText("租户角色");
     expect(screen.queryByText(/的角色矩阵/)).toBeNull();
   });
+
+  // 2026-12-06 人裁（页面单标题收口第二批）：卡片级「角色列表 (N)」复述标题退役
+  it("无卡片级复述标题：页面不出现「角色列表」文案", async () => {
+    const params = (await Promise.resolve({ tenantId: "abc" })) as unknown as Parameters<
+      typeof RoleListPage
+    >[0]["params"];
+    render(
+      <TestProviders>
+        <RoleListPage params={params} />
+      </TestProviders>,
+    );
+    await screen.findByText("租户角色");
+    await screen.findAllByTestId("role-row");
+    expect(screen.queryByText(/角色列表/), "卡片级复述标题应退役").toBeNull();
+  });
 });
