@@ -29,8 +29,7 @@
 // 幂等：默认先 TRUNCATE 全部业务表 RESTART IDENTITY CASCADE，再灌。可重跑。
 //
 // 用法：
-//   node scripts/seed-db.mjs                     # 默认连 saas_dev
-//   DATABASE_URL=postgresql://... node scripts/seed-db.mjs
+//   DATABASE_URL=postgresql://... node scripts/seed-db.mjs   # 必填，缺则 fail-fast
 
 import { createRequire } from "node:module";
 import { resolve, dirname } from "node:path";
@@ -53,8 +52,11 @@ const SEEDS_CANDIDATE_DIRS = [
 const require = createRequire(resolve(NEXTJS_ROOT, "package.json"));
 const pg = require("pg");
 
-const DATABASE_URL =
-  process.env.DATABASE_URL ?? "postgresql://postgres:postgres@127.0.0.1:54321/saas_dev";
+// DATABASE_URL 单源必填，禁兜底默认（2026-12-06 人批收账①，suite CLAUDE.md §2 纪律）：
+// 原对 saas_dev 的本地兜底连接串正是 CI 假红放大器（tests import 本脚本时
+// 撞默认 URL，run 47581956791 实锤）+ 本机 gate 顺带重灌 saas_dev 副作用同源。
+// prod 面不受影响：deploy/docker-entrypoint.sh 已先行对 DATABASE_URL fail-fast。
+const DATABASE_URL = process.env.DATABASE_URL;
 
 const ZERO_UUID = "00000000-0000-0000-0000-000000000000";
 // 家族默认 client（fixture 的租户订阅都指向 lab-management）
@@ -120,259 +122,274 @@ const menuTypeToSmallint = (t) => (t === "directory" ? 1 : t === "menu" ? 2 : 3)
 // → process.exit(1)（run 47581956791 实锤）；本地 gate 绿是本机 54321 真存在
 // （且每次 gate 顺带重灌 saas_dev 的副作用）。guard 后 import 零副作用，CLI
 // 直跑行为不变（if (isMain) try … finally 合法形状，避免 250 行重排）。
-const isMain = !!process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href;
+const isMain =
+  !!process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href;
 
-if (isMain) try {
-  console.log(`[seed-db] 连接 ${DATABASE_URL.replace(/:[^:@/]+@/, ":***@")} ...`);
-  await client.connect();
-  console.log("[seed-db] 已连接。");
+if (isMain)
+  try {
+    if (!DATABASE_URL) {
+      console.error("[seed-db] ERROR: DATABASE_URL 未设置（禁 env 兜底默认，fail-fast）");
+      process.exit(1);
+    }
+    console.log(`[seed-db] 连接 ${DATABASE_URL.replace(/:[^:@/]+@/, ":***@")} ...`);
+    await client.connect();
+    console.log("[seed-db] 已连接。");
 
-  const tenants = loadJson("tenant.json");
-  const users = loadJson("sys_user.json");
-  const roles = loadJson("sys_role.json");
-  const memberships = loadJson("tenant_member.json");
-  const apps = loadJson("oauth_client.json");
-  const menus = loadJson("sys_menu.json");
-  const roleMenuGrants = loadJson("sys_role_menu.json");
+    const tenants = loadJson("tenant.json");
+    const users = loadJson("sys_user.json");
+    const roles = loadJson("sys_role.json");
+    const memberships = loadJson("tenant_member.json");
+    const apps = loadJson("oauth_client.json");
+    const menus = loadJson("sys_menu.json");
+    const roleMenuGrants = loadJson("sys_role_menu.json");
 
-  console.log(
-    `[seed-db] 读入 seeds：tenants=${tenants.length} users=${users.length} ` +
-      `roles=${roles.length} memberships=${memberships.length} ` +
-      `apps=${apps.length} menus=${menus.length} role_menu_grants=${roleMenuGrants.length}`,
-  );
+    console.log(
+      `[seed-db] 读入 seeds：tenants=${tenants.length} users=${users.length} ` +
+        `roles=${roles.length} memberships=${memberships.length} ` +
+        `apps=${apps.length} menus=${menus.length} role_menu_grants=${roleMenuGrants.length}`,
+    );
 
-  // ── 幂等：清空业务表（不动 __drizzle_migrations tracking 表）────────────
-  // RESTART IDENTITY CASCADE 沿 FK 级联清，顺序无关
-  await client.query(
-    `TRUNCATE TABLE
+    // ── 幂等：清空业务表（不动 __drizzle_migrations tracking 表）────────────
+    // RESTART IDENTITY CASCADE 沿 FK 级联清，顺序无关
+    await client.query(
+      `TRUNCATE TABLE
        oauth_access_token, oauth_code, oauth_refresh_token,
        sys_role_menu, sys_menu, sys_role,
        tenant_member_role, tenant_member, tenant_application,
        sys_user, oauth_client, tenant
      RESTART IDENTITY CASCADE`,
-  );
-  console.log("[seed-db] 已清空业务表（RESTART IDENTITY CASCADE）。");
+    );
+    console.log("[seed-db] 已清空业务表（RESTART IDENTITY CASCADE）。");
 
-  // 1. tenant（fixture 字段已对齐契约 tenantKey → DB tenant_key；settings 列已随 pivot 删除）
-  await insertAll(
-    "tenant",
-    ["id", "tenant_key", "name", "status", "created_at", "updated_at"],
-    tenants.map((t) => [
-      resolveId(t.id),
-      t.tenantKey,
-      t.name,
-      tenantStatusToSmallint(t.status),
-      t.createdAt,
-      t.updatedAt,
-    ]),
-  );
-  console.log(`[seed-db] tenant: ${tenants.length}`);
+    // 1. tenant（fixture 字段已对齐契约 tenantKey → DB tenant_key；settings 列已随 pivot 删除）
+    await insertAll(
+      "tenant",
+      ["id", "tenant_key", "name", "status", "created_at", "updated_at"],
+      tenants.map((t) => [
+        resolveId(t.id),
+        t.tenantKey,
+        t.name,
+        tenantStatusToSmallint(t.status),
+        t.createdAt,
+        t.updatedAt,
+      ]),
+    );
+    console.log(`[seed-db] tenant: ${tenants.length}`);
 
-  // 2. oauth_client（client_id 列 = clientId，业务 code 形如 "lab-management"；clientSecret 透传 fixture）
-  await insertAll(
-    "oauth_client",
-    [
-      "id",
-      "client_id",
-      "client_secret",
-      "client_name",
-      "grant_types",
-      "redirect_uris",
-      "scopes",
-      "access_token_validity",
-      "refresh_token_validity",
-      "auto_approve",
-      "status",
-      "created_at",
-      "updated_at",
-    ],
-    apps.map((a) => [
-      resolveId(a.id),
-      a.clientId,
-      a.clientSecret,
-      a.clientName,
-      (a.grantTypes ?? []).join(","),
-      (a.redirectUris ?? []).join(","),
-      (a.scopes ?? []).join(","),
-      7200,
-      2592000,
-      a.isFirstParty === true,
-      statusToSmallint(a.status),
-      a.createdAt,
-      a.updatedAt,
-    ]),
-  );
-  console.log(`[seed-db] oauth_client: ${apps.length}`);
+    // 2. oauth_client（client_id 列 = clientId，业务 code 形如 "lab-management"；clientSecret 透传 fixture）
+    await insertAll(
+      "oauth_client",
+      [
+        "id",
+        "client_id",
+        "client_secret",
+        "client_name",
+        "grant_types",
+        "redirect_uris",
+        "scopes",
+        "access_token_validity",
+        "refresh_token_validity",
+        "auto_approve",
+        "status",
+        "created_at",
+        "updated_at",
+      ],
+      apps.map((a) => [
+        resolveId(a.id),
+        a.clientId,
+        a.clientSecret,
+        a.clientName,
+        (a.grantTypes ?? []).join(","),
+        (a.redirectUris ?? []).join(","),
+        (a.scopes ?? []).join(","),
+        7200,
+        2592000,
+        a.isFirstParty === true,
+        statusToSmallint(a.status),
+        a.createdAt,
+        a.updatedAt,
+      ]),
+    );
+    console.log(`[seed-db] oauth_client: ${apps.length}`);
 
-  // 3. sys_user（全局自然人；password = 家族 dev 约定 plain:dev123456）
-  await insertAll(
-    "sys_user",
-    ["id", "username", "password", "email", "mobile", "status", "created_at", "updated_at"],
-    users.map((u) => [
-      resolveId(u.id),
-      u.username,
-      "plain:dev123456",
-      u.email,
-      null,
-      statusToSmallint(u.status),
-      u.createdAt,
-      u.updatedAt,
-    ]),
-  );
-  console.log(`[seed-db] sys_user: ${users.length}`);
+    // 3. sys_user（全局自然人；password = 家族 dev 约定 plain:dev123456）
+    await insertAll(
+      "sys_user",
+      ["id", "username", "password", "email", "mobile", "status", "created_at", "updated_at"],
+      users.map((u) => [
+        resolveId(u.id),
+        u.username,
+        "plain:dev123456",
+        u.email,
+        null,
+        statusToSmallint(u.status),
+        u.createdAt,
+        u.updatedAt,
+      ]),
+    );
+    console.log(`[seed-db] sys_user: ${users.length}`);
 
-  // 4. sys_role（2026-09-11 fixture 对齐契约字段 roleCode/roleName/clientId/isPreset/status）
-  await insertAll(
-    "sys_role",
-    [
-      "id",
-      "tenant_id",
-      "client_id",
-      "role_code",
-      "role_name",
-      "description",
-      "is_preset",
-      "status",
-      "created_at",
-      "updated_at",
-    ],
-    roles.map((r) => [
-      resolveId(r.id),
-      resolveId(r.tenantId),
-      r.clientId ?? DEFAULT_CLIENT_ID,
-      r.roleCode,
-      r.roleName,
-      r.description ?? null,
-      r.isPreset ?? true,
-      r.status ?? 1,
-      r.createdAt,
-      r.updatedAt,
-    ]),
-  );
-  console.log(`[seed-db] sys_role: ${roles.length}`);
+    // 4. sys_role（2026-09-11 fixture 对齐契约字段 roleCode/roleName/clientId/isPreset/status）
+    await insertAll(
+      "sys_role",
+      [
+        "id",
+        "tenant_id",
+        "client_id",
+        "role_code",
+        "role_name",
+        "description",
+        "is_preset",
+        "status",
+        "created_at",
+        "updated_at",
+      ],
+      roles.map((r) => [
+        resolveId(r.id),
+        resolveId(r.tenantId),
+        r.clientId ?? DEFAULT_CLIENT_ID,
+        r.roleCode,
+        r.roleName,
+        r.description ?? null,
+        r.isPreset ?? true,
+        r.status ?? 1,
+        r.createdAt,
+        r.updatedAt,
+      ]),
+    );
+    console.log(`[seed-db] sys_role: ${roles.length}`);
 
-  // 5. tenant_member + tenant_member_role（membership 拆两表；roleIds 进关联表）
-  await insertAll(
-    "tenant_member",
-    ["id", "tenant_id", "user_id", "member_name", "is_owner", "status", "created_at", "updated_at"],
-    memberships.map((m) => {
-      const user = users.find((u) => u.id === m.userId);
-      return [
+    // 5. tenant_member + tenant_member_role（membership 拆两表；roleIds 进关联表）
+    await insertAll(
+      "tenant_member",
+      [
+        "id",
+        "tenant_id",
+        "user_id",
+        "member_name",
+        "is_owner",
+        "status",
+        "created_at",
+        "updated_at",
+      ],
+      memberships.map((m) => {
+        const user = users.find((u) => u.id === m.userId);
+        return [
+          resolveId(m.id),
+          resolveId(m.tenantId),
+          resolveId(m.userId),
+          user?.username ?? null,
+          m.roleIds?.length === 1 && m.roleIds[0].endsWith("00000000001"), // 首角色是 admin 视为 owner
+          statusToSmallint(m.status),
+          m.joinedAt,
+          m.joinedAt,
+        ];
+      }),
+    );
+    const memberRoleRows = memberships.flatMap((m) =>
+      (m.roleIds ?? []).map((rid) => [resolveId(m.id), resolveId(rid)]),
+    );
+    await insertAll("tenant_member_role", ["member_id", "role_id"], memberRoleRows);
+    console.log(
+      `[seed-db] tenant_member: ${memberships.length}, tenant_member_role: ${memberRoleRows.length}`,
+    );
+
+    // 6. tenant_application（每租户订阅 DEFAULT_CLIENT_ID 至 2027 年底；固定可读 UUID）
+    await insertAll(
+      "tenant_application",
+      ["id", "tenant_id", "client_id", "status", "expire_time", "created_at"],
+      tenants.map((t, i) => [
+        `${TENANT_APP_ID_PREFIX}${i + 1}`,
+        resolveId(t.id),
+        DEFAULT_CLIENT_ID,
+        1,
+        "2027-12-31T23:59:59Z",
+        t.createdAt,
+      ]),
+    );
+    console.log(`[seed-db] tenant_application: ${tenants.length}`);
+
+    // 7. sys_menu（parentId null→零 UUID；sys_menu.client_id = app clientId，业务 code 形）
+    const appCodeById = new Map(apps.map((a) => [a.id, a.clientId]));
+    await insertAll(
+      "sys_menu",
+      [
+        "id",
+        "client_id",
+        "parent_id",
+        "title",
+        "type",
+        "path",
+        "component",
+        "perms",
+        "icon",
+        "sort_order",
+        "status",
+        "created_at",
+      ],
+      menus.map((m) => [
         resolveId(m.id),
-        resolveId(m.tenantId),
-        resolveId(m.userId),
-        user?.username ?? null,
-        m.roleIds?.length === 1 && m.roleIds[0].endsWith("00000000001"), // 首角色是 admin 视为 owner
-        statusToSmallint(m.status),
-        m.joinedAt,
-        m.joinedAt,
-      ];
-    }),
-  );
-  const memberRoleRows = memberships.flatMap((m) =>
-    (m.roleIds ?? []).map((rid) => [resolveId(m.id), resolveId(rid)]),
-  );
-  await insertAll("tenant_member_role", ["member_id", "role_id"], memberRoleRows);
-  console.log(
-    `[seed-db] tenant_member: ${memberships.length}, tenant_member_role: ${memberRoleRows.length}`,
-  );
+        appCodeById.get(m.clientId) ?? DEFAULT_CLIENT_ID,
+        m.parentId ? resolveId(m.parentId) : ZERO_UUID,
+        m.title,
+        menuTypeToSmallint(m.type),
+        m.path ?? null,
+        null,
+        null,
+        m.icon ?? null,
+        m.sortOrder ?? 0,
+        1,
+        m.createdAt,
+      ]),
+    );
+    console.log(`[seed-db] sys_menu: ${menus.length}`);
 
-  // 6. tenant_application（每租户订阅 DEFAULT_CLIENT_ID 至 2027 年底；固定可读 UUID）
-  await insertAll(
-    "tenant_application",
-    ["id", "tenant_id", "client_id", "status", "expire_time", "created_at"],
-    tenants.map((t, i) => [
-      `${TENANT_APP_ID_PREFIX}${i + 1}`,
-      resolveId(t.id),
-      DEFAULT_CLIENT_ID,
-      1,
-      "2027-12-31T23:59:59Z",
-      t.createdAt,
-    ]),
-  );
-  console.log(`[seed-db] tenant_application: ${tenants.length}`);
-
-  // 7. sys_menu（parentId null→零 UUID；sys_menu.client_id = app clientId，业务 code 形）
-  const appCodeById = new Map(apps.map((a) => [a.id, a.clientId]));
-  await insertAll(
-    "sys_menu",
-    [
-      "id",
-      "client_id",
-      "parent_id",
-      "title",
-      "type",
-      "path",
-      "component",
-      "perms",
-      "icon",
-      "sort_order",
-      "status",
-      "created_at",
-    ],
-    menus.map((m) => [
-      resolveId(m.id),
-      appCodeById.get(m.clientId) ?? DEFAULT_CLIENT_ID,
-      m.parentId ? resolveId(m.parentId) : ZERO_UUID,
-      m.title,
-      menuTypeToSmallint(m.type),
-      m.path ?? null,
-      null,
-      null,
-      m.icon ?? null,
-      m.sortOrder ?? 0,
-      1,
-      m.createdAt,
-    ]),
-  );
-  console.log(`[seed-db] sys_menu: ${menus.length}`);
-
-  // 8. sys_role_menu（role-menu-grants 拆行；fixture grants 只覆盖 acme admin，
-  //    其余租户的 admin 角色补挂该 client 全部菜单，保证 me/menus 非空可比）
-  const grantedRoleIds = new Set(roleMenuGrants.map((g) => g.roleId));
-  const extraGrantRows = [];
-  for (const r of roles) {
-    if (grantedRoleIds.has(r.id)) continue;
-    if (r.code !== "admin") continue;
-    for (const m of menus) {
-      if ((appCodeById.get(m.appId) ?? DEFAULT_CLIENT_ID) === DEFAULT_CLIENT_ID) {
-        extraGrantRows.push([resolveId(r.id), resolveId(m.id)]);
+    // 8. sys_role_menu（role-menu-grants 拆行；fixture grants 只覆盖 acme admin，
+    //    其余租户的 admin 角色补挂该 client 全部菜单，保证 me/menus 非空可比）
+    const grantedRoleIds = new Set(roleMenuGrants.map((g) => g.roleId));
+    const extraGrantRows = [];
+    for (const r of roles) {
+      if (grantedRoleIds.has(r.id)) continue;
+      if (r.code !== "admin") continue;
+      for (const m of menus) {
+        if ((appCodeById.get(m.appId) ?? DEFAULT_CLIENT_ID) === DEFAULT_CLIENT_ID) {
+          extraGrantRows.push([resolveId(r.id), resolveId(m.id)]);
+        }
       }
     }
-  }
-  const grantRows = [
-    ...roleMenuGrants.flatMap((g) =>
-      (g.menuIds ?? []).map((mid) => [resolveId(g.roleId), resolveId(mid)]),
-    ),
-    ...extraGrantRows,
-  ];
-  await insertAll("sys_role_menu", ["role_id", "menu_id"], grantRows);
-  console.log(
-    `[seed-db] sys_role_menu: ${grantRows.length} (fixture ${grantRows.length - extraGrantRows.length} + 补齐 ${extraGrantRows.length})`,
-  );
+    const grantRows = [
+      ...roleMenuGrants.flatMap((g) =>
+        (g.menuIds ?? []).map((mid) => [resolveId(g.roleId), resolveId(mid)]),
+      ),
+      ...extraGrantRows,
+    ];
+    await insertAll("sys_role_menu", ["role_id", "menu_id"], grantRows);
+    console.log(
+      `[seed-db] sys_role_menu: ${grantRows.length} (fixture ${grantRows.length - extraGrantRows.length} + 补齐 ${extraGrantRows.length})`,
+    );
 
-  // ── 验证 count ────────────────────────────────────────────────────────────
-  const tables = [
-    "tenant",
-    "oauth_client",
-    "sys_user",
-    "sys_role",
-    "tenant_member",
-    "tenant_member_role",
-    "tenant_application",
-    "sys_menu",
-    "sys_role_menu",
-  ];
-  console.log("\n[seed-db] 验证（各表行数）：");
-  for (const t of tables) {
-    const { rows } = await client.query(`SELECT count(*)::int AS c FROM ${t}`);
-    console.log(`  ${t.padEnd(26)} ${rows[0].c}`);
+    // ── 验证 count ────────────────────────────────────────────────────────────
+    const tables = [
+      "tenant",
+      "oauth_client",
+      "sys_user",
+      "sys_role",
+      "tenant_member",
+      "tenant_member_role",
+      "tenant_application",
+      "sys_menu",
+      "sys_role_menu",
+    ];
+    console.log("\n[seed-db] 验证（各表行数）：");
+    for (const t of tables) {
+      const { rows } = await client.query(`SELECT count(*)::int AS c FROM ${t}`);
+      console.log(`  ${t.padEnd(26)} ${rows[0].c}`);
+    }
+    console.log("\n[seed-db] ✅ 灌库完成。");
+  } catch (err) {
+    console.error("\n[seed-db] ERROR:", err.message);
+    if (err.position) console.error("  位置（字节）:", err.position);
+    process.exit(1);
+  } finally {
+    await client.end().catch(() => {});
   }
-  console.log("\n[seed-db] ✅ 灌库完成。");
-} catch (err) {
-  console.error("\n[seed-db] ERROR:", err.message);
-  if (err.position) console.error("  位置（字节）:", err.position);
-  process.exit(1);
-} finally {
-  await client.end().catch(() => {});
-}
