@@ -5,7 +5,6 @@
 import { use, useState } from "react";
 import {
   useAdminClientsListClients,
-  useAdminTenantsGetTenant,
   useTenantApplicationsListTenantApplications,
   useTenantApplicationsRemoveTenantApplication,
   useTenantApplicationsSubscribeTenantApplication,
@@ -73,12 +72,8 @@ export default function TenantApplicationsListPage({
   params: Promise<{ tenantId: string }>;
 }) {
   const { tenantId } = use(params);
-  const tenantQ = useAdminTenantsGetTenant(tenantId, {
-    query: { enabled: !!tenantId },
-  });
-  const tenant = tenantQ.data?.data ?? null;
-  const tenantLabel = tenant ? `租户 ${tenant.name}（${tenant.tenantKey}）` : "租户未知";
-
+  // 2026-12-06 人裁：页面单标题——租户上下文复述副标题（「X 的应用订阅」）退役，
+  // 顶栏租户切换器已承载该信息；tenantQ 取名链随之整链退役。
   const list = useTenantApplicationsListTenantApplications(tenantId, {
     ...({} as any),
   });
@@ -156,7 +151,6 @@ export default function TenantApplicationsListPage({
     <div className="space-y-6">
       <PageHeader
         title="租户应用"
-        description={`${tenantLabel} 的应用订阅`}
         actions={
           <Button data-fn="M00.F05.I02" onClick={() => setSubscribeOpen(true)}>
             订阅应用

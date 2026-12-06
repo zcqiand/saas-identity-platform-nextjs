@@ -48,4 +48,19 @@ describe("M02.F01 角色权限（tenant-scoped）", () => {
     expect(headers).toContain("代码");
     expect(screen.queryByText("Code")).toBeNull();
   });
+
+  // 2026-12-06 人裁：页面单标题——租户上下文复述副标题（「X 的角色矩阵」）退役
+  // （顶栏租户切换器已承载该信息，副标题冗余）。react/vue/angular 同款回放。
+  it("页面单标题：不渲染「X 的角色矩阵」副标题", async () => {
+    const params = (await Promise.resolve({ tenantId: "abc" })) as unknown as Parameters<
+      typeof RoleListPage
+    >[0]["params"];
+    render(
+      <TestProviders>
+        <RoleListPage params={params} />
+      </TestProviders>,
+    );
+    await screen.findByText("租户角色");
+    expect(screen.queryByText(/的角色矩阵/)).toBeNull();
+  });
 });

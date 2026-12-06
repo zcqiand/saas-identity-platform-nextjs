@@ -129,4 +129,19 @@ describe("M00.F05 租户应用", () => {
     expect(expireTh!.className).toMatch(/w-\d+/);
     expect(appTh!.className).not.toMatch(/w-\d+/); // 应用名称不定宽，吃剩余
   });
+
+  // 2026-12-06 人裁：页面单标题——租户上下文复述副标题（「X 的应用订阅」）退役
+  // （顶栏租户切换器已承载该信息）。react/vue/angular 同款回放。
+  it("页面单标题：不渲染「X 的应用订阅」副标题", async () => {
+    const params = (await Promise.resolve({
+      tenantId: "abc",
+    })) as unknown as Parameters<typeof TenantApplicationsListPage>[0]["params"];
+    render(
+      <TestProviders>
+        <TenantApplicationsListPage params={params} />
+      </TestProviders>,
+    );
+    await screen.findByText("建筑工程实验室管理系统");
+    expect(screen.queryByText(/的应用订阅/)).toBeNull();
+  });
 });

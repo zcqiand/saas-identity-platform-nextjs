@@ -4,6 +4,17 @@
 
 ## [Unreleased]
 
+- refactor(页面单标题 2026-12-06 人裁)：租户上下文复述副标题退役——
+  roles/members/applications 三页 PageHeader `description=\`${tenantLabel} 的…\``
+  （角色矩阵/所有成员/应用订阅）整行撤除，顶栏租户切换器已承载该信息；
+  tenantQ→tenant→tenantLabel 取名链与 useAdminTenantsGetTenant import 随之整链退役。
+  范围裁定：只撤「租户上下文复述」三件套；页面职责说明类（tenants 页
+  「管理 SaaS 平台上的所有租户账号·已选中…」，2026-11-04 反馈功能）与实体上下文类
+  （授权页「角色 X（code）」）保留。红先：三页 spec 各加「页面单标题」钉面
+  （queryByText(/的角色矩阵|的所有成员|的应用订阅/) 为 null，L4 红证 2026-12-06T12:29
+  3 failed 实录，phase lock 正门红进绿出）；修复后 19/19 绿，全量门 L0-L5 exit 0。
+  同步清单：react / vue / angular 三仓同款三页镜像（描述行形状逐仓适配）。
+
 - fix(seed-db DATABASE_URL 兜底退役 2026-12-06 人批收账①)：scripts/seed-db.mjs
   `DATABASE_URL` 改单源必填（`process.env.DATABASE_URL` 直取，CLI 缺键即
   `[seed-db] ERROR: DATABASE_URL 未设置` exit 1）——原 `?? localhost:54321/saas_dev`

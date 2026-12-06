@@ -251,4 +251,19 @@ describe("M01.F01 用户管理（tenant-scoped）", () => {
     await screen.findByRole("dialog");
     expect(screen.queryByTestId("crud-field-status")).toBeNull();
   });
+
+  // 2026-12-06 人裁：页面单标题——租户上下文复述副标题（「X 的所有成员」）退役
+  // （顶栏租户切换器已承载该信息）。react/vue/angular 同款回放。
+  it("页面单标题：不渲染「X 的所有成员」副标题", async () => {
+    const params = (await Promise.resolve({ tenantId: "abc" })) as unknown as Parameters<
+      typeof UserListPage
+    >[0]["params"];
+    render(
+      <TestProviders>
+        <UserListPage params={params} />
+      </TestProviders>,
+    );
+    await screen.findByText("alice");
+    expect(screen.queryByText(/的所有成员/)).toBeNull();
+  });
 });

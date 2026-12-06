@@ -6,7 +6,6 @@ import { use, useState } from "react";
 import Link from "next/link";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 // 2026-09-11 E2E REQ-2026-005：barrel 死桩切真源 + 契约字段 code/name→roleCode/roleName
-import { useAdminTenantsGetTenant } from "@/api/endpoints/admin-tenants/admin-tenants";
 import {
   useTenantRolesCreateSysRole,
   useTenantRolesDeleteSysRole,
@@ -44,14 +43,8 @@ const EDIT_FIELDS = FIELDS.filter((f) => f.name !== "roleCode");
 export default function RoleListPage({ params }: { params: Promise<{ tenantId: string }> }) {
   const { tenantId } = use(params);
   const qc = useQueryClient();
-  // getTenant via orval-generated useAdminTenantsGetTenant hook（ADR-0012 运行时 import 清零）。
-  // 异步取租户名，加载中/失败显示 fallback。
-  const tenantQ = useAdminTenantsGetTenant(tenantId, {
-    query: { enabled: !!tenantId },
-  });
-  const tenant = tenantQ.data?.data ?? null;
-  const tenantLabel = tenant ? `租户 ${tenant.name}（${tenant.tenantKey}）` : "租户未知";
-
+  // 2026-12-06 人裁：页面单标题——租户上下文复述副标题（「X 的角色矩阵」）退役，
+  // 顶栏租户切换器已承载该信息；tenantQ 取名链随之整链退役。
   const list = useTenantRolesListSysRoles(tenantId, { clientId: "" } as never);
   const createMut = useTenantRolesCreateSysRole();
   const updateMut = useTenantRolesUpdateSysRole();
@@ -109,7 +102,6 @@ export default function RoleListPage({ params }: { params: Promise<{ tenantId: s
     <div className="space-y-6">
       <PageHeader
         title="租户角色"
-        description={`${tenantLabel} 的角色矩阵`}
         actions={
           <Button data-fn="M00.F03.I02" onClick={() => setCreateOpen(true)}>
             新建角色
