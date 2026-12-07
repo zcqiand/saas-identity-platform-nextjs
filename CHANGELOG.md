@@ -4,6 +4,15 @@
 
 ## [Unreleased]
 
+- chore(cors): SAAS_CORS_ALLOWED_ORIGINS 白名单补 saas-angular origin（2026-12-07 补录，
+  实改 0f230b9 同日；angular 进切换器七栈注册表前置件）——deploy 脚本三处（bootstrap
+  printf 初值 / append_if_missing 缺省值 / origin 级 reconcile loop）补
+  `https://saas-angular.xiangru.uk`。存量 env-file 老白名单由 reconcile loop 自愈补齐，
+  随下次本仓 tag deploy 生效。零代码面改动。**补录注记：实改时漏记本 CHANGELOG（回放
+  纪律 2026-11-04 用户定），同步总账实锤后补**。兄弟仓同步清单：saas-rails（ba95164）/
+  saas-springboot（da4fd1e）/ saas-fastapi（1336c47）/ saas-go（c9ace8f）同批同款、
+  saas-aspnetcore（3fb13e1 附带）、saas-laravel（ACAO=* 免改）、saas-angular（9a7b71d 注册表）。
+
 - refactor(页面单标题收口第二批·扩展 2026-12-06 人裁)：① admin/clients
   「应用列表 (N)」CardTitle 撤除（第四处，页头 应用维护）——CardHeader 整块
   退役，import 收窄；② tenants 双标题退役——PageHeader description（管理
