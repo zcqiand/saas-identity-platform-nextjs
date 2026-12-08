@@ -4,6 +4,13 @@
 
 ## [Unreleased]
 
+- refactor(contract): 2026-12-08 人裁①③批回放（shared 0aa9bf7，gen-shared 重放
+  marker 同步）——本仓此前邀请链已退役（2026-11-04 人裁），本批仅生成面收口：
+  `tenantMembersInviteTenantUser` 客户端与 `TenantMembersInviteTenantUserBody` /
+  `TenantMember` / `TenantMemberView` 模型删除（orval 面对齐 shared 契约）；
+  `AuthorizeCodeRequest.scope` 生成面改必填（@minLength 1，与 zod 手写面同形）。
+  树镜像 I06/I07 废弃提案预置（approved=false，待人 --approve）。门禁全绿。
+  兄弟仓同步清单：flutter 8fbc684 / react / vue（同批回放随推）。
 - fix(M00.F04.I03 PUT role-menus 无效 menuId 500→400，2026-12-08 人裁②)：menuIds
   形状合法（UUID）但 sys_menu 无此行时，此前直插 sys_role_menu 撞 FK 23503 裸 500
   （catch 仅识别 tenant guard，其余 throw）——springboot GlobalExceptionHandler 本就

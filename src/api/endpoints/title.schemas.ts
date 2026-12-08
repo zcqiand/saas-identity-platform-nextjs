@@ -20,7 +20,8 @@ export interface AuthorizeCodeRequest {
    */
   redirectUri: string;
   responseType: AuthorizeCodeRequestResponseType;
-  scope?: string;
+  /** @minLength 1 */
+  scope: string;
   state: string;
 }
 
@@ -302,17 +303,6 @@ export interface TenantApplication {
   createdAt: string;
 }
 
-export interface TenantMember {
-  id: string;
-  tenantId: string;
-  userId: string;
-  memberName?: string;
-  isOwner: boolean;
-  status: TenantMemberStatus;
-  createdAt: string;
-  updatedAt: string;
-}
-
 export type TenantMemberStatus = (typeof TenantMemberStatus)[keyof typeof TenantMemberStatus];
 
 // eslint-disable-next-line @typescript-eslint/no-redeclare
@@ -336,12 +326,6 @@ export interface TenantMemberUserView {
   roleIds: string[];
   createdAt: string;
   updatedAt: string;
-}
-
-export interface TenantMemberView {
-  member: TenantMember;
-  user: SysUser;
-  roles: string[];
 }
 
 export interface TenantMembership {
@@ -541,11 +525,6 @@ export type TenantMembersListTenantUsers200 = {
   /** 每页条数。 */
   pageSize: number;
   total: number;
-};
-
-export type TenantMembersInviteTenantUserBody = {
-  email?: string;
-  mobile?: string;
 };
 
 export type TenantMembersChangeTenantUserStatusBody = {
