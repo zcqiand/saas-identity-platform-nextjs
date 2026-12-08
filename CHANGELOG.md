@@ -4,6 +4,18 @@
 
 ## [Unreleased]
 
+- fix(M00.F04.I03 PUT role-menus 无效 menuId 500→400，2026-12-08 人裁②)：menuIds
+  形状合法（UUID）但 sys_menu 无此行时，此前直插 sys_role_menu 撞 FK 23503 裸 500
+  （catch 仅识别 tenant guard，其余 throw）——springboot GlobalExceptionHandler 本就
+  把约束冲突统一 400，本仓是四后端孤例。修=PUT 写路径前置显式存在性校验（select
+  sys_menu inArray 差集），缺失项 → 400 `MENU_NOT_FOUND`（message 回报缺失 id 明细），
+  不触达写路径；空 menuIds（清空授权）不触发校验照常 200。TDD 红证 2026-12-08T11:26
+  L4 实录（phase lock 红进绿出）；新增 tests/integration/role-menus-set.test.ts 3 例
+  （400 不落写 / 全存在 200 / 空集 200）。CT 同批补 live 断言（硬规则 §2）：
+  contract-test `tenant-role-menus-write.test.ts` 新 describe 钉 nextjs 未知 menuId
+  → 400（live 双靶 6/6 绿实测）。兄弟仓同步清单：无（其余后端行为未钉不入 CT 断言
+  面，各自补齐 400 后再扩入——springboot 已天然 400 候选首扩）。
+
 - chore(cors): SAAS_CORS_ALLOWED_ORIGINS 白名单补 saas-angular origin（2026-12-07 补录，
   实改 0f230b9 同日；angular 进切换器七栈注册表前置件）——deploy 脚本三处（bootstrap
   printf 初值 / append_if_missing 缺省值 / origin 级 reconcile loop）补

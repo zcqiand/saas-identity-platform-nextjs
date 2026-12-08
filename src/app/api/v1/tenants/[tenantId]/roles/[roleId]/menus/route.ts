@@ -13,7 +13,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { eq, and, inArray, notInArray } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
-import { sysRole, sysRoleMenu } from "@/db/schema";
+import { sysMenu, sysRole, sysRoleMenu } from "@/db/schema";
 import { verifyPathTenant, tenantGuardErrorToNextResponse } from "@/lib/tenant-guard";
 
 const SetBody = z.object({
@@ -76,6 +76,27 @@ export async function PUT(
     const parsed = SetBody.safeParse(await req.json().catch(() => null));
     if (!parsed.success) {
       return NextResponse.json({ code: "BAD_REQUEST", message: "Invalid body" }, { status: 400 });
+    }
+    // 未知 menuId 显式 400（2026-12-08 人裁②）：UUID 形状合法但 sys_menu 无此行时
+    // 直插会撞 FK 23503 → 裸 500（springboot GlobalExceptionHandler 已统一 400，
+    // 本仓是孤例）。校验前置，缺失项原样回报，不触达写路径。
+    const existing =
+      parsed.data.menuIds.length > 0
+        ? await db
+            .select({ id: sysMenu.id })
+            .from(sysMenu)
+            .where(inArray(sysMenu.id, parsed.data.menuIds))
+        : [];
+    const existingIds = new Set(existing.map((r) => r.id));
+    const missing = parsed.data.menuIds.filter((id) => !existingIds.has(id));
+    if (missing.length > 0) {
+      return NextResponse.json(
+        {
+          code: "MENU_NOT_FOUND",
+          message: `Unknown menuIds: ${missing.join(", ")}`,
+        },
+        { status: 400 },
+      );
     }
     // 整批替换改为单事务差量写（2026-09-12 并发 500 修复）：
     // 以前 delete 全量 + insert 两条独立 autocommit，四方并发 PUT 同一 role 会撞
