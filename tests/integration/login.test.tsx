@@ -191,15 +191,30 @@ describe("M01.F04.I03 账号密码登录", () => {
 
 // 2026-09-12：登录页「当前后端模式」静态标签 → BackendBadge 切换器
 // （dev 诊断工具，不挂功能 ID，与侧边栏 BackendBadge 一致）
-describe("登录页 IdP 流程同源钉死", () => {
-  it("切换器指向别的后端时，login 仍以页面 origin 为 baseURL（code 不再落别家内存）", async () => {
-    // 回归：登录页是 IdP 自己的页面，登录 + authorize 必须打到与页面同源的
-    // 后端。此前走全局拦截器 baseURL（读 localStorage 切换器），dev 把切换器
-    // 留在 msw 时 authorize 领的 code 落在 msw 内存里，lab RP 拿去配对后端
-    // 换 token 必 INVALID_GRANT「code 不存在或已被使用」。
-    localStorage.setItem("saas.api.backend", "springboot");
+describe("登录页 IdP 分流：SSO 钉同源 / 裸登录吃切换器", () => {
+  // 2026-12-09 用户 prod 实测翻案：裸登录页（无 OAuth 参数）选了 aspnetcore，
+  // 登录仍打 nextjs——无差别同源钉死与切换器 UI 承诺（「含登录 POST 本身」）
+  // 相抵。分流语义：URL 带 OAuth 参数（?code=&redirect_uri= 或 ?redirect_uri=
+  // =&client_id=）→ 钉同源（2026-09-23 INVALID_GRANT 回归保留：code 必须落在
+  // 与页面同源的后端内存里，RP 才能配对换 token）；裸登录 → baseURL 不设
+  // （undefined 时拦截器回填 getApiBaseUrl()=吃切换器 override）。
+  it("裸登录页（无 OAuth 参数）吃切换器 override（baseURL 不钉同源）", async () => {
+    localStorage.setItem("saas.api.backend", "aspnetcore");
     sessionsLoginMock.mockResolvedValue({ data: LOGIN_RESPONSE });
     renderLogin("/login?client_id=cid-test");
+    await fillAndSubmit();
+    const opts = loginHookOptions.current as { axios?: { baseURL?: string } };
+    expect(opts?.axios?.baseURL).toBeUndefined();
+  });
+
+  it("SSO 回跳（?code=&redirect_uri=）login 钉同源（code 不落别家内存）", async () => {
+    localStorage.setItem("saas.api.backend", "springboot");
+    sessionsLoginMock.mockResolvedValue({ data: LOGIN_RESPONSE });
+    renderLogin(
+      "/login?code=c-1&redirect_uri=" +
+        encodeURIComponent("http://localhost:5201/login") +
+        "&state=s-1&client_id=cid-test",
+    );
     await fillAndSubmit();
     const opts = loginHookOptions.current as { axios?: { baseURL?: string } };
     expect(opts?.axios?.baseURL).toBe(window.location.origin);

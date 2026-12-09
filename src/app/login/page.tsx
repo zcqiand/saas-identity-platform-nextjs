@@ -44,12 +44,24 @@ export default function LoginPage() {
   const { login } = useTenant();
   const apiMode = getApiMode();
   const [submitting, setSubmitting] = useState(false);
-  // IdP 流程钉死同源：登录页是 IdP 自己的页面，登录 + authorize 必须打到与
-  // 页面同源的后端。此前走全局拦截器 baseURL（读 localStorage 切换器）——dev
-  // 把切换器留在 msw/springboot 时，authorize 领的 code 落在别家后端内存里，
-  // lab RP 拿去自己配对的 saas 换 token 必 INVALID_GRANT「code 不存在或已被使用」。
-  // 拦截器只在 config.baseURL 为空时才覆盖，这里显式给值即绕开切换器。
-  const idpAxios = useMemo(() => ({ axios: { baseURL: window.location.origin } }), []);
+  // IdP 分流（2026-12-09 prod 实测翻案，用户报告「选了 aspnetcore 登录仍走 nextjs」）：
+  // URL 带 OAuth 参数（?code=&redirect_uri= 回跳 或 ?redirect_uri=&client_id= 跳板）
+  // → 钉同源（2026-09-23 INVALID_GRANT 回归保留：authorize 领的 code 必须落在与
+  // 页面同源的后端内存里，RP 拿去自己配对的 saas 换 token 才对得上）；裸登录页
+  // → baseURL 不设（undefined 时全局拦截器回填 getApiBaseUrl()=吃切换器 override，
+  // 兑现 UI「切换后下一个请求即生效，含登录 POST 本身」承诺）。拦截器只在
+  // config.baseURL 为空时才覆盖，显式给值即绕开切换器。
+  const idpAxios = useMemo(() => {
+    const sp =
+      typeof window === "undefined"
+        ? new URLSearchParams()
+        : new URLSearchParams(window.location.search);
+    const ssoJump = !!(sp.get("redirect_uri") && sp.get("client_id"));
+    const ssoReturn = !!(sp.get("code") && sp.get("redirect_uri"));
+    return {
+      axios: { baseURL: ssoJump || ssoReturn ? window.location.origin : undefined },
+    };
+  }, []);
   const loginMut = useSessionsLogin(idpAxios);
   const authorizeMut = useOAuthAuthorize(idpAxios);
 
