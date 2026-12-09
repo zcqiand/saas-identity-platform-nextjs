@@ -16,7 +16,6 @@ import { buildNavItems, PATH_SEGMENT_LABELS } from "./nav-items";
 import { TenantSwitcher } from "@/components/tenant-switcher";
 import { AppSwitcher } from "@/components/app-switcher";
 import { UserMenu } from "@/components/user-menu";
-import { BackendBadge } from "./backend-badge";
 import { Separator } from "@/components/ui/separator";
 import { Toaster } from "@/components/ui/sonner";
 import { useTenant } from "@/state/tenant-context";
@@ -72,12 +71,13 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   // 登出入口（2026-11-04 人工测试反馈：独立登出按钮改为 用户菜单——图标+用户名，
   // 下拉内含登出；见 components/user-menu.tsx）
-  const footerExtras = <BackendBadge />;
+  // 1.A⑯（2026-12-09 人裁）：BackendBadge 切换器只放登录界面，内页挂载已撤
+  //（涉及授权面收敛）。
 
   return (
     <div className="min-h-screen flex bg-gradient-to-br from-slate-50 via-white to-slate-100">
       <Toaster />
-      <SidebarNav items={navItems} footerExtras={footerExtras} />
+      <SidebarNav items={navItems} />
       <div className="flex-1 flex flex-col min-w-0">
         <header className="h-14 bg-white/80 backdrop-blur border-b border-slate-200 flex items-center justify-between px-6 shrink-0">
           <nav className="flex items-center gap-1 text-sm" aria-label="breadcrumb">

@@ -4,6 +4,7 @@
 
 ## [Unreleased]
 
+- feat(switcher): **切换器登录页收口批 1.A⑯（2026-12-09 人裁五裁定，TDD red-first，全门 L0-L5 exit 0）**——①注册表三→七栈全量（nextjs/aspnetcore/springboot/rails/fastapi/laravel/go；dev 端口 5101/5104/5105/5106/5107/5110/5111，prod `saas-<stack>.xiangru.uk`；1.C-1 判据 CT TARGETS 全契约管理后端）；②真默认 `DEFAULT_BACKEND_KEY="nextjs"`：浏览器未选/无效 key 归一到 nextjs，SSR（无 window/localStorage）仍 ""（服务端同源 env 语义不归一）；③「env 默认（部署配置）」项退役，badge 触发器标签默认档显示 nextjs；④切换器只放登录界面（app-shell footerExtras 挂载撤除，登录页 plain 变体挂载保留）；⑤下拉 w-56→w-80。测试：`tests/unit/backend-config.test.ts`（纯函数 13 例，镜像 saas-react 正典形状）+ `tests/integration/backend-badge.test.tsx`（dom 3 例：app-shell 卸载面/登录页挂载面/下拉形状）+ 旧 `login.test.tsx` 两例随批翻面（env 默认断言退役 → 真默认+无效 key 自愈归一；phase lock 两轮合规：L3 红证→实现→旧测试红证→改旧测试→全门绿）。兄弟仓同步清单：saas-react/vue/angular（1.C-4 波：去 env 项+默认 nextjs+登录页 only+加宽，tag 部署随下批人裁排期）。
 - refactor(contract): 2026-12-08 人裁①③批回放（shared 0aa9bf7，gen-shared 重放
   marker 同步）——本仓此前邀请链已退役（2026-11-04 人裁），本批仅生成面收口：
   `tenantMembersInviteTenantUser` 客户端与 `TenantMembersInviteTenantUserBody` /

@@ -231,9 +231,10 @@ describe("登录页后端切换器", () => {
     return btn as HTMLElement;
   }
 
-  it("渲染 BackendBadge，未选择时显示 env 默认", () => {
+  // 1.A⑯（2026-12-09 人裁）：env 默认项退役，nextjs 即真默认——未选择显示 nextjs
+  it("渲染 BackendBadge，未选择时默认显示 nextjs（真默认）", () => {
     renderLogin();
-    expect(badgeTrigger().textContent).toContain("(env 默认)");
+    expect(badgeTrigger().textContent).toContain("nextjs");
   });
 
   it("选 springboot -> localStorage 持久化 + 触发按钮显示 springboot", () => {
@@ -246,13 +247,13 @@ describe("登录页后端切换器", () => {
     expect(badgeTrigger().textContent).toContain("springboot");
   });
 
-  it("切回 env 默认 -> localStorage 清除", () => {
-    localStorage.setItem("saas.api.backend", "springboot");
+  it("无「env 默认」项；存储无效 key（跨构建遗留）归一显示默认 nextjs", () => {
+    localStorage.setItem("saas.api.backend", "legacy-nginx");
     renderLogin();
-    expect(badgeTrigger().textContent).toContain("springboot");
+    expect(badgeTrigger().textContent).toContain("nextjs");
+    expect(badgeTrigger().textContent).not.toContain("legacy-nginx");
     fireEvent.pointerDown(badgeTrigger(), { button: 0, ctrlKey: false, pointerType: "mouse" });
-    fireEvent.click(screen.getByText("env 默认（部署配置）"));
-    expect(localStorage.getItem("saas.api.backend")).toBeNull();
-    expect(badgeTrigger().textContent).toContain("(env 默认)");
+    // 下拉里不再有 env 默认项（2026-12-09 人裁退役）
+    expect(screen.queryByText("env 默认（部署配置）")).toBeNull();
   });
 });
