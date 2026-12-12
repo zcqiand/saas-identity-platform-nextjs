@@ -1,6 +1,6 @@
 # SaaS マルチテナント・マルチアプリ ID プラットフォーム · Next.js フルスタック
 
-[简体中文](README.md) | [繁體中文](README.zh-TW.md) | [English](README.en.md) | 日本語
+[English](README.md) | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-TW.md) | 日本語
 
 SaaS マルチテナント・マルチアプリ ID プラットフォームの Next.js フルスタックアプリケーション（App Router）—— フロントエンド UI + OAuth 2.0 IdP Route Handlers + PostgreSQL。
 

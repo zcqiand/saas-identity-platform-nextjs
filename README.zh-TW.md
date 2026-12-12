@@ -1,6 +1,6 @@
 # SaaS 多租戶多應用身份平臺 · Next.js 全棧
 
-[简体中文](README.md) | 繁體中文 | [English](README.en.md) | [日本語](README.ja.md)
+[English](README.md) | [简体中文](README.zh-CN.md) | 繁體中文 | [日本語](README.ja.md)
 
 SaaS 多租戶多應用身份平臺的 Next.js 全棧應用（App Router）—— 前端 UI + OAuth 2.0 IdP Route Handlers + PostgreSQL。
 
