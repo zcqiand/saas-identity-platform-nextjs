@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+- feat(switcher): **OAuth 回跳 backend 参数发送端（2026-12-13 人裁「回传 backend 参数接线」，TDD red-first，全门 L0-L5 exit 0）**——用户报告「lab 流里在 saas 登录页选了 aspnetcore，登录后 lab 实际还是访问 nextjs 后端」根因闭环：saas 登录页（5101）的切换器写的是 saas 家族 `saas.api.backend`（另一 origin），对 lab 的 `lab.api.backend` 零作用；且 2026-12-09 idpAxios 同源钉死批后跳板流登录 POST 也与切换器无关——切换器在 lab 流里是纯装饰。修=新件 `src/lib/sso-return-url.ts` `buildSsoReturnUrl(redirectUri, code, state)`（code/state 透传 + `?backend=<getSelectedBackend()>` 随行，SSR "" 省略键），登录页三条回跳路径（已认证 auto-return / oauthReturn 提交后 / 跳板 authorize 后）统一改走构造器。接收端正典=lab-nextjs（state 校验通过后落地并按既有记账链对新后端重走 SSO）。测试：`tests/integration/sso-return-url.test.ts` 单测 3 例（未选=真默认 nextjs / 选 aspnetcore / state 空省键）+ `tests/integration/login-sso-return-backend.test.tsx` 接线 2 例（auto-return mount 即构造 / 跳板登录成功后构造）；phase lock 合规（L3 红证 TS2307→出红区→实现→全门）。兄弟仓同步清单：saas-react/vue/angular（各自登录页 OAuth 回跳构造点同款接 helper，RP 侧 lab-react/vue/angular 接收端回放见 lab-nextjs 清单）。
+
 - fix(login): **登录页 IdP 分流——裸登录吃切换器 override，SSO 流保留同源钉死（2026-12-09
   prod 实测翻案，用户报告「选了 aspnetcore 登录仍走 nextjs」）**——1.A⑯ 把切换器收口到
   登录页并承诺「切换后下一个请求即生效，含登录 POST 本身」，但 idpAxios 仍无条件

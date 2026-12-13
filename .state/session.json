@@ -1,18 +1,20 @@
 {
-  "current_task": "seed-db DATABASE_URL 兜底退役批收官（2026-12-06 人批收账①，c8bf25d）",
+  "current_task": "OAuth 回跳 backend 参数发送端批收官（2026-12-13 人裁「回传 backend 参数接线」）",
   "done": [
-    "c8bf25d：scripts/seed-db.mjs DATABASE_URL 单源必填 fail-fast（?? localhost 兜底退役，禁 env 兜底纪律对齐）；护栏钉 tests/seed-db-no-fallback.test.ts（静态钉兜底形状禁现+文案点名键，L4 红证 10:42）；CLI 缺键 rc=1 行为验证；CHANGELOG；全门 L0-L5 exit 0",
-    "同日早前：88dc3f4 dirty 守卫（覆盖式 useEffect 加 dirty，grant 重到达不冲掉用户编辑）+ 6e9f330 seed-db main-guard + tag v0.7.76-20261205 上线（tag run 47598013085 绿，prod 探活全 200）"
+    "发送端实现：新件 src/lib/sso-return-url.ts buildSsoReturnUrl(redirectUri, code, state)（code/state 透传 + ?backend=<getSelectedBackend()> 随行，SSR \"\" 省略键）；登录页三条回跳路径（auto-return / oauthReturn 提交后 / 跳板 authorize 后）统一改走构造器",
+    "tests/integration/sso-return-url.test.ts 单测 3 例 + login-sso-return-backend.test.tsx 接线 2 例，红先（L3 红证 TS2307）→绿；全门 L0-L5 exit 0",
+    "接收端正典=lab-nextjs（?backend= 落地+记账重走）；CHANGELOG [Unreleased] 首条 + 切换器总账 1.A⑰/1.C-5 登记"
   ],
-  "next": "无代码欠账。挂账全清：①DATABASE_URL 兜底张力（本批核销）②租户映射错位（ADR-0057 批已修，push 核销）③vue/angular 回放已另批完成（vue 363bbe6 / angular e12da36）",
+  "next": "1.C-5 镜像波挂账：saas-react/vue/angular 发送端镜像（各自 OAuth 回跳构造点接 helper，构造点形状先读仓现况）；接收端 lab-react/vue/angular 回放挂 lab-nextjs 清单",
   "open_questions": [],
   "dont": [
     "route handler 顶层禁 requireEnv（Docker build 崩）；必须惰性求值",
     "tenant 域映射唯一正本在 @/lib/status；seed-db DATABASE_URL 禁兜底默认（护栏钉 tests/seed-db-no-fallback.test.ts 守着）",
     "私有 scripts/seed-db.mjs 是 prod 镜像首启灌库面——tenant 映射改动必须与 shared 同批，测试经 dynamic import 钉面",
-    "tests/ 静态钉面脚本要 fs 读源码：默认 jsdom 环境 import.meta.url 是 http scheme，文件首行加 // @vitest-environment node"
+    "tests/ 静态钉面脚本要 fs 读源码：默认 jsdom 环境 import.meta.url 是 http scheme，文件首行加 // @vitest-environment node",
+    "回跳构造统一走 buildSsoReturnUrl——新的回跳路径禁手拼 URL 漏 backend 参数"
   ],
-  "last_gate_passed_at": "2026-12-06 (L0-L5 全绿)",
+  "last_gate_passed_at": "2026-12-13 (L0-L5 全绿)",
   "active_branch": "master",
-  "last_session_summary": "seed-db 兜底退役（收账①）+ main-guard CI 假红根修 + dirty 守卫正源，三 commit 已推"
+  "last_session_summary": "OAuth 回跳 ?backend= 发送端（12-13 人裁）：切换器选择随回跳传给 RP，lab 侧三度报告「选 aspnetcore 仍打 nextjs」根因闭环"
 }

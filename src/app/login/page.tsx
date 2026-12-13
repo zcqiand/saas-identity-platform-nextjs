@@ -23,6 +23,7 @@ import { getApiMode, getSelectedBackend } from "@/api/backend-config";
 import { BackendBadge } from "@/components/app/backend-badge";
 import { useSessionsLogin } from "@/api/endpoints/auth/auth";
 import type { LoginResponse } from "@/api/endpoints.schemas";
+import { buildSsoReturnUrl } from "@/lib/sso-return-url";
 // 2026-09-11 ④（E2E REQ-2026-006）：补 OAuth 跳板分支，authorize 走真源
 // （此前 nextjs 缺 onSubmit 跳板分支——带 ?redirect_uri=&client_id= 登录后落
 //  /tenants 而非回跳 RP，react/vue 均有此分支，parity 分歧由 E2E 抓出）
@@ -102,11 +103,15 @@ export default function LoginPage() {
   useEffect(() => {
     if (!oauthReturn || typeof window === "undefined") return;
     try {
-      const target = new URL(oauthReturn.redirectUri);
-      target.searchParams.set("code", oauthReturn.code);
-      if (oauthReturn.state) target.searchParams.set("state", oauthReturn.state);
-      console.log("[SSO/login] auto oauth redirect (already authenticated) ->", target.toString());
-      window.location.href = target.toString();
+      // 2026-12-13 人裁：回跳统一走 buildSsoReturnUrl——切换器选择以 ?backend=
+      // 随行传给 RP（接收端 lab-nextjs 落地自家后端偏好）
+      const target = buildSsoReturnUrl(
+        oauthReturn.redirectUri,
+        oauthReturn.code,
+        oauthReturn.state,
+      );
+      console.log("[SSO/login] auto oauth redirect (already authenticated) ->", target);
+      window.location.href = target;
     } catch (err) {
       console.error("[SSO/login] auto oauth redirect failed:", err);
     }
@@ -147,10 +152,11 @@ export default function LoginPage() {
       setTimeout(() => {
         if (oauthReturn) {
           try {
-            const target = new URL(oauthReturn.redirectUri);
-            target.searchParams.set("code", oauthReturn.code);
-            if (oauthReturn.state) target.searchParams.set("state", oauthReturn.state);
-            const url = target.toString();
+            const url = buildSsoReturnUrl(
+              oauthReturn.redirectUri,
+              oauthReturn.code,
+              oauthReturn.state,
+            );
             console.log("[SSO/login] oauth code redirect ->", url);
             window.location.href = url;
           } catch (err) {
@@ -177,10 +183,8 @@ export default function LoginPage() {
                   state,
                 },
               });
-              const target = new URL(redirectUri);
-              target.searchParams.set("code", authRes.data.code);
-              if (state) target.searchParams.set("state", state);
-              window.location.href = target.toString();
+              const target = buildSsoReturnUrl(redirectUri, authRes.data.code, state);
+              window.location.href = target;
             } catch (err) {
               console.error("[SSO/login] oauth authorize (after submit) failed:", err);
               toast.error("OAuth 授权失败，请重试");
