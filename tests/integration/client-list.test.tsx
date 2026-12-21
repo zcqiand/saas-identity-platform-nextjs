@@ -108,4 +108,19 @@ describe("M04.F01 应用维护（平台 admin）", () => {
     expect(dlg.textContent).not.toContain("图标");
     expect(dlg.textContent).not.toContain("排序");
   });
+
+  // 2026-12-21 截图审核批① 盘点实锤：本页整组功能锚错挂菜单域（M04.F04.*）——
+  // shared 树 M04.F01.I02/I04/I05 = 创建/更新/删除 OAuth 应用（react/vue 两仓正典同值）。
+  it("功能锚挂 shared 正典：新建/编辑/删除 = M04.F01.I02/I04/I05，非菜单域 M04.F04.*", async () => {
+    render(
+      <TestProviders>
+        <AppListPage />
+      </TestProviders>,
+    );
+    await screen.findByText("测试应用A");
+    expect(screen.getByText("新建应用").getAttribute("data-fn")).toBe("M04.F01.I02");
+    const row = within(screen.getAllByTestId("app-row")[0]!);
+    expect(row.getByText("编辑").getAttribute("data-fn")).toBe("M04.F01.I04");
+    expect(row.getByText("删除").getAttribute("data-fn")).toBe("M04.F01.I05");
+  });
 });
