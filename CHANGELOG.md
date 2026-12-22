@@ -4,6 +4,7 @@
 
 ## [Unreleased]
 
+- chore(gen-shared): marker 刷至 shared 47ad8c1（2026-12-22 CT SSOT §3 staleness 零 diff 收账批）——invitations 死模型清理镜像已随 0aa9bf7 回放波在库，gen 复跑生成物零 diff，仅补 marker 同步账。本仓门 2026-12-22 收工 --all run3 轮 rc=0（树字节不变）。本笔只提交 .state/last-gen-shared.json；同仓 .state 其余运行件（alignment/phase/red/gate.partial）非本批面不混提交。
 - docs(screenshots): **截图审核批①正式件入库（15 张，2026-12-21）**——按功能子项编号+序号命名（M00.F01.I01-01.png 形，同子项多图靠序号分），来源=saas-identity-platform-e2e ui-review 截图 tour 分发（teardown copyShotsToRepos，白名单=manifest 桩）；再生=跑 e2e 仓截图 tour。书/课件天然素材。
 
 - feat(switcher): **OAuth 回跳 backend 参数发送端（2026-12-13 人裁「回传 backend 参数接线」，TDD red-first，全门 L0-L5 exit 0）**——用户报告「lab 流里在 saas 登录页选了 aspnetcore，登录后 lab 实际还是访问 nextjs 后端」根因闭环：saas 登录页（5101）的切换器写的是 saas 家族 `saas.api.backend`（另一 origin），对 lab 的 `lab.api.backend` 零作用；且 2026-12-09 idpAxios 同源钉死批后跳板流登录 POST 也与切换器无关——切换器在 lab 流里是纯装饰。修=新件 `src/lib/sso-return-url.ts` `buildSsoReturnUrl(redirectUri, code, state)`（code/state 透传 + `?backend=<getSelectedBackend()>` 随行，SSR "" 省略键），登录页三条回跳路径（已认证 auto-return / oauthReturn 提交后 / 跳板 authorize 后）统一改走构造器。接收端正典=lab-nextjs（state 校验通过后落地并按既有记账链对新后端重走 SSO）。测试：`tests/integration/sso-return-url.test.ts` 单测 3 例（未选=真默认 nextjs / 选 aspnetcore / state 空省键）+ `tests/integration/login-sso-return-backend.test.tsx` 接线 2 例（auto-return mount 即构造 / 跳板登录成功后构造）；phase lock 合规（L3 红证 TS2307→出红区→实现→全门）。兄弟仓同步清单：saas-react/vue/angular（各自登录页 OAuth 回跳构造点同款接 helper，RP 侧 lab-react/vue/angular 接收端回放见 lab-nextjs 清单）。
