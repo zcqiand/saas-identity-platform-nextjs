@@ -49,60 +49,73 @@ import {
 import { useSelection } from "@/state/selection-context";
 import { toApiError } from "@/api/http-client";
 import { toast } from "sonner";
+import { useI18n } from "@/i18n/use-i18n";
 
-const FIELDS: FieldDef[] = [
-  { name: "code", label: "代码", required: true, placeholder: "m-xxx" },
-  { name: "name", label: "名称", required: true, placeholder: "接样管理" },
-  { name: "path", label: "路径", placeholder: "receipts" },
-  {
-    name: "type",
-    label: "类型",
-    type: "select",
-    required: true,
-    defaultValue: "menu",
-    options: [
-      { value: "directory", label: "分组（容器）" },
-      { value: "menu", label: "页面（叶子）" },
-      { value: "button", label: "操作（按钮）" },
-    ],
-  },
-  // 批 24 simplify：parentId 字段不再进 FIELDS——新建弹窗此前 [FIELDS, {parentId}] 出现
-  // 两个同名 select（残影 + React 重复 key）；现在三处弹窗统一显式追加这一份。
-  {
-    name: "sortOrder",
-    label: "排序",
-    type: "number",
-    defaultValue: 0,
-  },
-  {
-    name: "status",
-    label: "状态",
-    type: "select",
-    required: true,
-    defaultValue: "1",
-    options: [
-      { value: "1", label: "启用" },
-      { value: "0", label: "停用" },
-    ],
-  },
-];
+type Translate = ReturnType<typeof useI18n>["t"];
+
+function makeFields(tr: Translate): FieldDef[] {
+  return [
+    { name: "code", label: tr("common.code"), required: true, placeholder: "m-xxx" },
+    {
+      name: "name",
+      label: tr("common.name"),
+      required: true,
+      placeholder: tr("menus.namePlaceholder"),
+    },
+    { name: "path", label: tr("common.path"), placeholder: "receipts" },
+    {
+      name: "type",
+      label: tr("common.type"),
+      type: "select",
+      required: true,
+      defaultValue: "menu",
+      options: [
+        { value: "directory", label: tr("menu.typeOption.directory") },
+        { value: "menu", label: tr("menu.typeOption.menu") },
+        { value: "button", label: tr("menu.typeOption.button") },
+      ],
+    },
+    // 批 24 simplify：parentId 字段不再进 FIELDS——新建弹窗此前 [FIELDS, {parentId}] 出现
+    // 两个同名 select（残影 + React 重复 key）；现在三处弹窗统一显式追加这一份。
+    {
+      name: "sortOrder",
+      label: tr("common.sortOrder"),
+      type: "number",
+      defaultValue: 0,
+    },
+    {
+      name: "status",
+      label: tr("common.status"),
+      type: "select",
+      required: true,
+      defaultValue: "1",
+      options: [
+        { value: "1", label: tr("status.active") },
+        { value: "0", label: tr("status.suspended") },
+      ],
+    },
+  ];
+}
+
+function makeEditFields(tr: Translate): FieldDef[] {
+  return makeFields(tr).filter((f) => f.name !== "code");
+}
 
 /** 父菜单 FieldDef 工厂（批 24 simplify：options 统一走 tree-table.parentMenuOptions，
  * excludeId 排除自身，防把自己挂成自己的父级） */
 function makeParentMenuField(
   rows: Array<{ id: string; depth: number; title?: string; path?: string }>,
-  excludeId?: string,
+  excludeId: string | undefined,
+  tr: Translate,
 ): FieldDef {
   return {
     name: "parentId",
-    label: "父菜单",
+    label: tr("common.parentMenu"),
     type: "select",
     defaultValue: "",
-    options: parentMenuOptions(rows, excludeId),
+    options: parentMenuOptions(rows, excludeId, tr),
   };
 }
-
-const EDIT_FIELDS = FIELDS.filter((f) => f.name !== "code");
 
 /** 把扁平菜单构造成带 children 的树（v0.5.0：替代旧 flatten 函数）。
  * 旧实现按 `(n as any).children` 走，但 API 返回的是扁平列表 + parentId，
@@ -134,6 +147,9 @@ export default function MenuTreePage({ params }: { params: Promise<{ clientId: s
   const { selectedApp, setSelectedApp } = useSelection();
   const qc = useQueryClient();
   const router = useRouter();
+  const { t: tr } = useI18n();
+  const FIELDS = makeFields(tr);
+  const EDIT_FIELDS = makeEditFields(tr);
 
   const allAppsQ = useAdminClientsListClients();
   const allApps = (allAppsQ.data?.data?.items ?? []) as unknown as OAuthClient[];
@@ -180,9 +196,9 @@ export default function MenuTreePage({ params }: { params: Promise<{ clientId: s
       });
       setCreateOpen(false);
       menusQ.refetch();
-      toast.success("菜单已创建");
+      toast.success(tr("menus.toastCreated"));
     } catch (err) {
-      toast.error(`创建失败：${toApiError(err).message}`);
+      toast.error(tr("common.createFailed", { message: toApiError(err).message }));
     }
   }
 
@@ -202,9 +218,9 @@ export default function MenuTreePage({ params }: { params: Promise<{ clientId: s
       });
       setEditTarget(null);
       menusQ.refetch();
-      toast.success("菜单已更新");
+      toast.success(tr("menus.toastUpdated"));
     } catch (err) {
-      toast.error(`更新失败：${toApiError(err).message}`);
+      toast.error(tr("common.updateFailed", { message: toApiError(err).message }));
     }
   }
 
@@ -220,9 +236,9 @@ export default function MenuTreePage({ params }: { params: Promise<{ clientId: s
       });
       setMoveTarget(null);
       menusQ.refetch();
-      toast.success("父级已切换");
+      toast.success(tr("menus.toastMoved"));
     } catch (err) {
-      toast.error(`移动失败：${toApiError(err).message}`);
+      toast.error(tr("common.moveFailed", { message: toApiError(err).message }));
     }
   }
 
@@ -232,19 +248,19 @@ export default function MenuTreePage({ params }: { params: Promise<{ clientId: s
       await deleteMut.mutateAsync({ clientId: selectedAppId, menuId: deleteTarget.id });
       setDeleteTarget(null);
       menusQ.refetch();
-      toast.success("菜单已删除");
+      toast.success(tr("menus.toastDeleted"));
     } catch (err) {
-      toast.error(`删除失败：${toApiError(err).message}`);
+      toast.error(tr("common.deleteFailed", { message: toApiError(err).message }));
     }
   }
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title="菜单管理"
+        title={tr("menus.title")}
         description={
           <>
-            当前应用{" "}
+            {tr("menus.currentApp")}{" "}
             <span className="font-semibold text-slate-700">{currentApp?.clientName ?? "—"}</span>{" "}
             <span className="font-mono text-xs text-slate-500">({currentApp?.clientId})</span>
           </>
@@ -262,7 +278,7 @@ export default function MenuTreePage({ params }: { params: Promise<{ clientId: s
               }}
             >
               <SelectTrigger className="w-64" data-testid="app-selector-trigger">
-                <SelectValue placeholder="选择应用" />
+                <SelectValue placeholder={tr("common.selectApp")} />
               </SelectTrigger>
               <SelectContent>
                 {allApps.map((a) => (
@@ -273,7 +289,7 @@ export default function MenuTreePage({ params }: { params: Promise<{ clientId: s
               </SelectContent>
             </Select>
             <Button data-fn="M04.F04.I02" onClick={() => setCreateOpen(true)}>
-              新建菜单
+              {tr("menus.create")}
             </Button>
           </div>
         }
@@ -282,17 +298,17 @@ export default function MenuTreePage({ params }: { params: Promise<{ clientId: s
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <FolderTree className="h-4 w-4 text-slate-500" />
-            菜单树 ({rowsForSelect.length} 项)
+            {tr("menus.treeTitle", { count: rowsForSelect.length })}
           </CardTitle>
         </CardHeader>
         <CardContent className="px-0">
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>名称</TableHead>
-                <TableHead>类型</TableHead>
-                <TableHead>状态</TableHead>
-                <TableHead className="text-right w-0">操作</TableHead>
+                <TableHead>{tr("common.name")}</TableHead>
+                <TableHead>{tr("common.type")}</TableHead>
+                <TableHead>{tr("common.status")}</TableHead>
+                <TableHead className="text-right w-0">{tr("common.actions")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -311,7 +327,7 @@ export default function MenuTreePage({ params }: { params: Promise<{ clientId: s
                             type="button"
                             onClick={onToggle}
                             className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-slate-500 hover:bg-slate-100 hover:text-slate-900"
-                            aria-label={expanded ? "折叠" : "展开"}
+                            aria-label={expanded ? tr("common.collapse") : tr("common.expand")}
                             data-testid={`menu-toggle-${r.id}`}
                           >
                             <TreeToggleIcon expanded={expanded} />
@@ -325,12 +341,16 @@ export default function MenuTreePage({ params }: { params: Promise<{ clientId: s
                     <TableCell>
                       <span className="inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 text-xs text-slate-700">
                         {/* 批 22（2026-11-07 人工测试反馈）：契约 directory/menu/button → 分组/页面/操作 */}
-                        {r.type === "directory" ? "分组" : r.type === "button" ? "操作" : "页面"}
+                        {r.type === "directory"
+                          ? tr("menu.type.directory")
+                          : r.type === "button"
+                            ? tr("menu.type.button")
+                            : tr("menu.type.menu")}
                       </span>
                     </TableCell>
                     <TableCell>
                       <span className="inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 text-xs text-slate-700">
-                        {r.status === 0 ? "停用" : "启用"}
+                        {r.status === 0 ? tr("common.disable") : tr("common.enable")}
                       </span>
                     </TableCell>
                     <TableCell className="text-right space-x-1 whitespace-nowrap">
@@ -340,7 +360,7 @@ export default function MenuTreePage({ params }: { params: Promise<{ clientId: s
                         data-fn="M04.F04.I07"
                         onClick={() => setMoveTarget(r)}
                       >
-                        移动
+                        {tr("common.move")}
                       </Button>
                       <Button
                         variant="ghost"
@@ -348,7 +368,7 @@ export default function MenuTreePage({ params }: { params: Promise<{ clientId: s
                         data-fn="M04.F04.I04"
                         onClick={() => setEditTarget(r)}
                       >
-                        编辑
+                        {tr("common.edit")}
                       </Button>
                       <Button
                         variant="ghost"
@@ -357,7 +377,7 @@ export default function MenuTreePage({ params }: { params: Promise<{ clientId: s
                         className="text-red-600 hover:text-red-700"
                         onClick={() => setDeleteTarget(r)}
                       >
-                        删除
+                        {tr("common.delete")}
                       </Button>
                     </TableCell>
                   </TableRow>
@@ -371,9 +391,9 @@ export default function MenuTreePage({ params }: { params: Promise<{ clientId: s
       <CrudDialog
         open={createOpen}
         onOpenChange={setCreateOpen}
-        title="新建菜单"
-        fields={[...FIELDS, makeParentMenuField(rowsForSelect)]}
-        submitText="创建"
+        title={tr("menus.createTitle")}
+        fields={[...FIELDS, makeParentMenuField(rowsForSelect, undefined, tr)]}
+        submitText={tr("common.create")}
         loading={createMut.isPending}
         onSubmit={onCreate}
       />
@@ -381,8 +401,8 @@ export default function MenuTreePage({ params }: { params: Promise<{ clientId: s
       <CrudDialog
         open={Boolean(editTarget)}
         onOpenChange={(o) => !o && setEditTarget(null)}
-        title="编辑菜单"
-        fields={[...EDIT_FIELDS, makeParentMenuField(rowsForSelect, editTarget?.id)]}
+        title={tr("menus.editTitle")}
+        fields={[...EDIT_FIELDS, makeParentMenuField(rowsForSelect, editTarget?.id, tr)]}
         initialValues={
           editTarget
             ? {
@@ -402,10 +422,10 @@ export default function MenuTreePage({ params }: { params: Promise<{ clientId: s
       <CrudDialog
         open={Boolean(moveTarget)}
         onOpenChange={(o) => !o && setMoveTarget(null)}
-        title={`移动菜单：${moveTarget ? menuCode(moveTarget) : ""}`}
-        description="选择新的父级菜单。无父级 = 顶级。"
-        fields={[makeParentMenuField(rowsForSelect, moveTarget?.id)]}
-        submitText="移动"
+        title={tr("menus.moveTitle", { code: moveTarget ? menuCode(moveTarget) : "" })}
+        description={tr("menus.moveDesc")}
+        fields={[makeParentMenuField(rowsForSelect, moveTarget?.id, tr)]}
+        submitText={tr("common.move")}
         loading={moveMut.isPending}
         initialValues={moveTarget ? { parentId: moveTarget.parentId ?? "" } : undefined}
         onSubmit={onMove}
@@ -414,9 +434,9 @@ export default function MenuTreePage({ params }: { params: Promise<{ clientId: s
       <ConfirmDialog
         open={Boolean(deleteTarget)}
         onOpenChange={(o) => !o && setDeleteTarget(null)}
-        title={`删除菜单「${deleteTarget ? menuName(deleteTarget) : ""}」？`}
-        description="删除菜单会同时移除其下所有子菜单。不可撤销。"
-        confirmText="删除"
+        title={tr("menus.deleteTitle", { name: deleteTarget ? menuName(deleteTarget) : "" })}
+        description={tr("menus.deleteDesc")}
+        confirmText={tr("common.delete")}
         destructive
         loading={deleteMut.isPending}
         onConfirm={confirmDelete}

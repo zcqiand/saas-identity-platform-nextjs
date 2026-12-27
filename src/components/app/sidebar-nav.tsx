@@ -8,6 +8,7 @@ import Link from "next/link";
 import { cn } from "@/lib/utils";
 import type { ReactNode } from "react";
 import { Separator } from "@/components/ui/separator";
+import { useI18n } from "@/i18n/use-i18n";
 
 export interface NavItem {
   to: string;
@@ -31,12 +32,14 @@ interface SidebarNavProps {
 
 export function SidebarNav({
   items,
-  title = "SaaS 多租户多应用身份平台",
+  title,
   footerAction,
   footerExtras,
   version = "v0.2.0",
 }: SidebarNavProps) {
   const pathname = usePathname();
+  const { t } = useI18n();
+  const heading = title ?? t("shell.title");
   const groups = items.reduce<Record<string, NavItem[]>>((acc, item) => {
     (acc[item.group] ??= []).push(item);
     return acc;
@@ -54,7 +57,7 @@ export function SidebarNav({
             S
           </div>
           <div className="flex-1 min-w-0">
-            <h1 className="text-sm font-bold leading-tight truncate">{title}</h1>
+            <h1 className="text-sm font-bold leading-tight truncate">{heading}</h1>
             <p className="text-xs text-white/50 truncate">{version}</p>
           </div>
         </div>

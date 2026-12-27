@@ -30,19 +30,34 @@ import { ConfirmDialog } from "@/components/app/confirm-dialog";
 import { CrudDialog, type FieldDef, type FieldValue } from "@/components/app/crud-dialog";
 import { toApiError } from "@/api/http-client";
 import { toast } from "sonner";
+import { useI18n } from "@/i18n/use-i18n";
+
+type Translate = ReturnType<typeof useI18n>["t"];
 
 // PERMISSION_OPTIONS 已废止（role_permissions 表 DROP，M00.F04.I01 仅 springboot 仓实现）
 
-const FIELDS: FieldDef[] = [
-  { name: "roleCode", label: "代码", required: true, placeholder: "admin" },
-  { name: "roleName", label: "名称", required: true, placeholder: "管理员" },
-];
+function makeFields(tr: Translate): FieldDef[] {
+  return [
+    { name: "roleCode", label: tr("common.code"), required: true, placeholder: "admin" },
+    {
+      name: "roleName",
+      label: tr("common.name"),
+      required: true,
+      placeholder: tr("roles.namePlaceholder"),
+    },
+  ];
+}
 
-const EDIT_FIELDS = FIELDS.filter((f) => f.name !== "roleCode");
+function makeEditFields(tr: Translate): FieldDef[] {
+  return makeFields(tr).filter((f) => f.name !== "roleCode");
+}
 
 export default function RoleListPage({ params }: { params: Promise<{ tenantId: string }> }) {
   const { tenantId } = use(params);
   const qc = useQueryClient();
+  const { t: tr } = useI18n();
+  const FIELDS = makeFields(tr);
+  const EDIT_FIELDS = makeEditFields(tr);
   // 2026-12-06 人裁：页面单标题——租户上下文复述副标题（「X 的角色矩阵」）退役，
   // 顶栏租户切换器已承载该信息；tenantQ 取名链随之整链退役。
   const list = useTenantRolesListSysRoles(tenantId, { clientId: "" } as never);
@@ -64,9 +79,9 @@ export default function RoleListPage({ params }: { params: Promise<{ tenantId: s
       });
       setCreateOpen(false);
       list.refetch();
-      toast.success("角色已创建");
+      toast.success(tr("roles.toastCreated"));
     } catch (err) {
-      toast.error(`创建失败：${toApiError(err).message}`);
+      toast.error(tr("common.createFailed", { message: toApiError(err).message }));
     }
   }
 
@@ -80,9 +95,9 @@ export default function RoleListPage({ params }: { params: Promise<{ tenantId: s
       });
       setEditTarget(null);
       list.refetch();
-      toast.success("角色已更新");
+      toast.success(tr("roles.toastUpdated"));
     } catch (err) {
-      toast.error(`更新失败：${toApiError(err).message}`);
+      toast.error(tr("common.updateFailed", { message: toApiError(err).message }));
     }
   }
 
@@ -92,19 +107,19 @@ export default function RoleListPage({ params }: { params: Promise<{ tenantId: s
       await deleteMut.mutateAsync({ tenantId, roleId: deleteTarget.id });
       setDeleteTarget(null);
       list.refetch();
-      toast.success("角色已删除");
+      toast.success(tr("roles.toastDeleted"));
     } catch (err) {
-      toast.error(`删除失败：${toApiError(err).message}`);
+      toast.error(tr("common.deleteFailed", { message: toApiError(err).message }));
     }
   }
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title="租户角色"
+        title={tr("roles.title")}
         actions={
           <Button data-fn="M00.F03.I02" onClick={() => setCreateOpen(true)}>
-            新建角色
+            {tr("roles.create")}
           </Button>
         }
       />
@@ -113,14 +128,14 @@ export default function RoleListPage({ params }: { params: Promise<{ tenantId: s
           {list.isPending ? (
             <LoadingState />
           ) : roles.length === 0 ? (
-            <EmptyState title="还没有角色" description="新建第一个角色以分配权限" />
+            <EmptyState title={tr("roles.emptyTitle")} description={tr("roles.emptyDescription")} />
           ) : (
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>代码</TableHead>
-                  <TableHead>名称</TableHead>
-                  <TableHead className="text-right">操作</TableHead>
+                  <TableHead>{tr("common.code")}</TableHead>
+                  <TableHead>{tr("common.name")}</TableHead>
+                  <TableHead className="text-right">{tr("common.actions")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -131,7 +146,9 @@ export default function RoleListPage({ params }: { params: Promise<{ tenantId: s
                     <TableCell className="text-right space-x-1">
                       {/* 权限矩阵按钮已废止（role_permissions 表 DROP，setPermissions endpoint 整体删） */}
                       <Button variant="ghost" size="sm" data-fn="M00.F04.I02" asChild>
-                        <Link href={`/tenants/${tenantId}/roles/${r.id}/menus`}>菜单授权</Link>
+                        <Link href={`/tenants/${tenantId}/roles/${r.id}/menus`}>
+                          {tr("roles.menuGrant")}
+                        </Link>
                       </Button>
                       <Button
                         variant="ghost"
@@ -139,7 +156,7 @@ export default function RoleListPage({ params }: { params: Promise<{ tenantId: s
                         data-fn="M00.F03.I04"
                         onClick={() => setEditTarget(r)}
                       >
-                        编辑
+                        {tr("common.edit")}
                       </Button>
                       <Button
                         variant="ghost"
@@ -148,7 +165,7 @@ export default function RoleListPage({ params }: { params: Promise<{ tenantId: s
                         className="text-red-600 hover:text-red-700"
                         onClick={() => setDeleteTarget(r)}
                       >
-                        删除
+                        {tr("common.delete")}
                       </Button>
                     </TableCell>
                   </TableRow>
@@ -162,9 +179,9 @@ export default function RoleListPage({ params }: { params: Promise<{ tenantId: s
       <CrudDialog
         open={createOpen}
         onOpenChange={setCreateOpen}
-        title="新建角色"
+        title={tr("roles.create")}
         fields={FIELDS}
-        submitText="创建"
+        submitText={tr("common.create")}
         loading={createMut.isPending}
         onSubmit={onCreate}
       />
@@ -172,7 +189,7 @@ export default function RoleListPage({ params }: { params: Promise<{ tenantId: s
       <CrudDialog
         open={Boolean(editTarget)}
         onOpenChange={(o) => !o && setEditTarget(null)}
-        title="编辑角色"
+        title={tr("roles.editTitle")}
         fields={EDIT_FIELDS}
         initialValues={editTarget ? { roleName: editTarget.roleName } : undefined}
         loading={updateMut.isPending}
@@ -184,9 +201,9 @@ export default function RoleListPage({ params }: { params: Promise<{ tenantId: s
       <ConfirmDialog
         open={Boolean(deleteTarget)}
         onOpenChange={(o) => !o && setDeleteTarget(null)}
-        title={`删除角色「${deleteTarget?.roleName ?? ""}？`}
-        description="角色删除将一并解除角色与用户的绑定关系。"
-        confirmText="删除"
+        title={tr("roles.deleteTitle", { name: deleteTarget?.roleName ?? "" })}
+        description={tr("roles.deleteDesc")}
+        confirmText={tr("common.delete")}
         destructive
         loading={deleteMut.isPending}
         onConfirm={confirmDelete}

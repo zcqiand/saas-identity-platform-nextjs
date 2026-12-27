@@ -30,6 +30,7 @@
 import { Fragment, useMemo, useState, type ReactNode } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { t as defaultT } from "@/i18n";
 
 export interface TreeNode {
   children?: TreeNode[] | null;
@@ -144,9 +145,10 @@ export function treeOptionLabel(m: {
 export function parentMenuOptions(
   rows: Array<{ id: string; depth: number; title?: string; path?: string }>,
   excludeId?: string,
+  translate: (key: string) => string = defaultT,
 ): Array<{ value: string; label: string }> {
   return [
-    { value: "", label: "（无，顶级）" },
+    { value: "", label: translate("common.topLevelOption") },
     ...rows
       .filter((m) => m.id !== excludeId)
       .map((m) => ({ value: m.id, label: treeOptionLabel(m) })),

@@ -2,6 +2,8 @@
 // 字段配置驱动（fields: FieldDef[]），统一提交/取消/loading。
 // 弹窗内 form 标签 + 控件布局用 <Field> 包，子组件负责渲染控件（用 render 函数）。
 
+"use client";
+
 import { useEffect, useState, type ReactNode } from "react";
 import {
   Dialog,
@@ -23,6 +25,8 @@ import {
 } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Field } from "./field";
+import { useI18n } from "@/i18n/use-i18n";
+import type { t as translateFn } from "@/i18n";
 
 export type FieldValue = string | number | boolean | string[] | undefined | null;
 
@@ -64,6 +68,7 @@ function defaultRenderField(
   field: FieldDef,
   value: FieldValue,
   onChange: (v: FieldValue) => void,
+  translate: typeof translateFn,
 ): ReactNode {
   const { type = "text", name } = field;
   const id = `crud-field-${name}`;
@@ -87,7 +92,7 @@ function defaultRenderField(
         disabled={field.disabled}
       >
         <SelectTrigger id={id} data-testid={id}>
-          <SelectValue placeholder={field.placeholder ?? "请选择"} />
+          <SelectValue placeholder={field.placeholder ?? translate("common.select")} />
         </SelectTrigger>
         <SelectContent>
           {field.options.map((o) => (
@@ -128,12 +133,15 @@ export function CrudDialog({
   description,
   fields,
   initialValues,
-  submitText = "保存",
-  cancelText = "取消",
+  submitText,
+  cancelText,
   loading = false,
   onSubmit,
   renderField,
 }: CrudDialogProps) {
+  const { t } = useI18n();
+  const submitLabel = submitText ?? t("common.save");
+  const cancelLabel = cancelText ?? t("common.cancel");
   const [values, setValues] = useState<Record<string, FieldValue>>(() => {
     const init: Record<string, FieldValue> = {};
     for (const f of fields) {
@@ -179,7 +187,7 @@ export function CrudDialog({
               >
                 {renderField
                   ? renderField(f, values[f.name], (v) => setField(f.name, v))
-                  : defaultRenderField(f, values[f.name], (v) => setField(f.name, v))}
+                  : defaultRenderField(f, values[f.name], (v) => setField(f.name, v), t)}
               </Field>
             ))}
           </div>
@@ -191,10 +199,10 @@ export function CrudDialog({
               onClick={() => onOpenChange(false)}
               disabled={loading}
             >
-              {cancelText}
+              {cancelLabel}
             </Button>
             <Button type="submit" disabled={loading} data-fn="crud.submit">
-              {loading ? "提交中…" : submitText}
+              {loading ? t("common.submitting") : submitLabel}
             </Button>
           </DialogFooter>
         </form>

@@ -24,11 +24,13 @@ import { meListMyTenants, meSwitchTenant } from "@/api/endpoints/me/me";
 import { adminTenantsListTenants } from "@/api/endpoints/admin-tenants/admin-tenants";
 import { toApiError } from "@/api/http-client";
 import { toast } from "sonner";
+import { useI18n } from "@/i18n/use-i18n";
 
 export function TenantSwitcher() {
   const { currentTenantId, setTenant } = useTenant();
   const router = useRouter();
   const qc = useQueryClient();
+  const { t } = useI18n();
 
   const membershipsQ = useQuery({
     queryKey: ["meListMyTenants"],
@@ -53,7 +55,9 @@ export function TenantSwitcher() {
     } catch (err) {
       const apiErr = toApiError(err);
       toast.error(
-        apiErr.status === 404 ? "该租户不存在或你不是其成员" : `切换失败：${apiErr.message}`,
+        apiErr.status === 404
+          ? t("common.tenantNotFound")
+          : t("common.switchFailed", { message: apiErr.message }),
       );
     }
   }
@@ -70,13 +74,13 @@ export function TenantSwitcher() {
         >
           <Building2 className="h-4 w-4 text-slate-500" />
           <span className="font-medium">
-            {current ? (nameById.get(current.tenantId) ?? "…") : "选择租户"}
+            {current ? (nameById.get(current.tenantId) ?? "…") : t("common.selectTenant")}
           </span>
           <ChevronsUpDown className="h-3.5 w-3.5 text-slate-400" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-64">
-        <DropdownMenuLabel>切换租户</DropdownMenuLabel>
+        <DropdownMenuLabel>{t("common.switchTenant")}</DropdownMenuLabel>
         <DropdownMenuSeparator />
         {memberships
           .filter((m) => m.status !== "disabled")

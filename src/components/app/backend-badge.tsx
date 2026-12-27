@@ -26,8 +26,10 @@ import {
   resolveSelectedBackendUrl,
   setSelectedBackend,
 } from "@/api/backend-config";
+import { useI18n } from "@/i18n/use-i18n";
 
 export function BackendBadge({ variant = "sidebar" }: { variant?: "sidebar" | "plain" }) {
+  const { t } = useI18n();
   const [selected, setSelected] = useState(getSelectedBackend());
   const current = SELECTABLE_BACKENDS.find((b) => b.key === selected);
 
@@ -62,7 +64,7 @@ export function BackendBadge({ variant = "sidebar" }: { variant?: "sidebar" | "p
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start" className="w-80">
-          <DropdownMenuLabel>切换后端</DropdownMenuLabel>
+          <DropdownMenuLabel>{t("backend.switch")}</DropdownMenuLabel>
           <DropdownMenuSeparator />
           {SELECTABLE_BACKENDS.map((b) => (
             <DropdownMenuItem key={b.key} onSelect={() => pick(b.key)} className="cursor-pointer">

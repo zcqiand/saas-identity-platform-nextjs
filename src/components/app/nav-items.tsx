@@ -9,6 +9,7 @@
 // M00.F04 角色权限挂角色下钻路由（/roles/:rid/menus），非 nav 直达页。
 import type { ReactNode } from "react";
 import { Building2, Users, UserCog, Shield, Boxes, FolderTree } from "lucide-react";
+import { t as defaultT } from "@/i18n";
 
 export interface NavItem {
   to: string;
@@ -19,43 +20,45 @@ export interface NavItem {
   fnId?: string;
 }
 
-export function buildNavItems(tenantForNav: string): NavItem[] {
+type Translate = typeof defaultT;
+
+export function buildNavItems(tenantForNav: string, translate: Translate = defaultT): NavItem[] {
   return [
     // M01.F05 平台用户管理（REQ-2026-038 §4：用户管理组放租户管理前）
     {
       to: "/admin/users",
-      label: "用户管理",
-      group: "用户管理",
+      label: translate("nav.users"),
+      group: translate("nav.group.users"),
       icon: <UserCog className="h-4 w-4" />,
       fnId: "M01.F05.I01",
     },
     // M00 租户管理（模块）
     {
       to: "/tenants",
-      label: "租户维护",
-      group: "租户管理",
+      label: translate("nav.tenantMaintenance"),
+      group: translate("nav.group.tenants"),
       icon: <Building2 className="h-4 w-4" />,
       fnId: "M00.F01.I01",
     },
     // M00.F05 租户应用（用户裁定 2026-09-11：顺序紧随租户维护）
     {
       to: `/tenants/${tenantForNav}/applications`,
-      label: "租户应用",
-      group: "租户管理",
+      label: translate("nav.tenantApps"),
+      group: translate("nav.group.tenants"),
       icon: <Boxes className="h-4 w-4" />,
       fnId: "M00.F05.I01",
     },
     {
       to: `/tenants/${tenantForNav}/members`,
-      label: "租户成员",
-      group: "租户管理",
+      label: translate("nav.members"),
+      group: translate("nav.group.tenants"),
       icon: <Users className="h-4 w-4" />,
       fnId: "M00.F02.I01",
     },
     {
       to: `/tenants/${tenantForNav}/roles`,
-      label: "租户角色",
-      group: "租户管理",
+      label: translate("nav.roles"),
+      group: translate("nav.group.tenants"),
       icon: <Shield className="h-4 w-4" />,
       fnId: "M00.F03.I01",
     },
@@ -63,15 +66,15 @@ export function buildNavItems(tenantForNav: string): NavItem[] {
     // 9/8 shared 重命名 apps→clients：路由是 /admin/clients（nav 曾留 /admin/apps 死链 → 404）。
     {
       to: "/admin/clients",
-      label: "应用维护",
-      group: "应用管理",
+      label: translate("nav.apps"),
+      group: translate("nav.group.apps"),
       icon: <Boxes className="h-4 w-4" />,
       fnId: "M04.F01.I01",
     },
     {
       to: "/admin/clients/lab-management/menus",
-      label: "菜单管理",
-      group: "应用管理",
+      label: translate("nav.menus"),
+      group: translate("nav.group.apps"),
       icon: <FolderTree className="h-4 w-4" />,
       fnId: "M04.F04.I01",
     },
@@ -81,11 +84,15 @@ export function buildNavItems(tenantForNav: string): NavItem[] {
 // 公共段名映射（2026-11-04 人工测试反馈：面包屑「首页 > 一级菜单 > 二级菜单」标签
 // 与侧边栏菜单同源，不再页内散落 SUB_PATH_LABEL）——由 nav 菜单定义推导：
 // 取每项路径末段（占位租户段为非数字即跳过）→ label。加/改菜单只动上面 buildNavItems。
-export const PATH_SEGMENT_LABELS: Record<string, string> = Object.fromEntries(
-  buildNavItems(":tenantId")
-    .map((item) => {
-      const seg = item.to.split("/").filter(Boolean).pop() ?? "";
-      return seg && !seg.includes(":") ? [seg, item.label] : null;
-    })
-    .filter((x): x is [string, string] => x !== null),
-);
+export function buildPathSegmentLabels(translate: Translate = defaultT): Record<string, string> {
+  return Object.fromEntries(
+    buildNavItems(":tenantId", translate)
+      .map((item) => {
+        const seg = item.to.split("/").filter(Boolean).pop() ?? "";
+        return seg && !seg.includes(":") ? [seg, item.label] : null;
+      })
+      .filter((x): x is [string, string] => x !== null),
+  );
+}
+
+export const PATH_SEGMENT_LABELS: Record<string, string> = buildPathSegmentLabels();

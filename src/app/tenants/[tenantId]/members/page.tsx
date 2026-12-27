@@ -85,26 +85,31 @@ import {
 import { Input } from "@/components/ui/input";
 import { toApiError } from "@/api/http-client";
 import { toast } from "sonner";
+import { useI18n } from "@/i18n/use-i18n";
+
+type Translate = ReturnType<typeof useI18n>["t"];
 
 // 批 18（2026-11-05 人裁）：添加成员 = 搜索选人不建用户——FIELDS 表单删除
 // （批 17 初始密码字段随之退役，本页不再创建 sys_user）。
 // 编辑态表单：username 是身份字段不可改；password 只在创建时设置（契约 PATCH 仅 email，
 // 密码变更走注册/重置流程，本页不提供）——都不进编辑表单
-const EDIT_FIELDS: FieldDef[] = [
-  { name: "email", label: "邮箱", required: true, placeholder: "alice@acme.io" },
-  {
-    name: "status",
-    label: "状态",
-    type: "select",
-    required: true,
-    // 2026-11-04 人工测试反馈（批 13）：成员状态只提供 启用/停用 两态
-    defaultValue: "active",
-    options: [
-      { value: "active", label: "启用" },
-      { value: "disabled", label: "停用" },
-    ],
-  },
-];
+function makeEditFields(tr: Translate): FieldDef[] {
+  return [
+    { name: "email", label: tr("common.email"), required: true, placeholder: "alice@acme.io" },
+    {
+      name: "status",
+      label: tr("common.status"),
+      type: "select",
+      required: true,
+      // 2026-11-04 人工测试反馈（批 13）：成员状态只提供 启用/停用 两态
+      defaultValue: "active",
+      options: [
+        { value: "active", label: tr("common.enable") },
+        { value: "disabled", label: tr("common.disable") },
+      ],
+    },
+  ];
+}
 
 // listSysUsers 候选行（契约 SysUser 无 password 字段）
 interface CandidateUser {
@@ -121,6 +126,8 @@ interface CandidateUser {
 export default function UserListPage({ params }: { params: Promise<{ tenantId: string }> }) {
   const { tenantId } = use(params);
   const qc = useQueryClient();
+  const { t } = useI18n();
+  const EDIT_FIELDS = makeEditFields(t);
   // 2026-12-06 人裁：页面单标题——租户上下文复述副标题（「X 的所有成员」）退役，
   // 顶栏租户切换器已承载该信息；tenantQ 取名链随之整链退役。
   const usersQ = useTenantMembersListTenantUsers(tenantId);
@@ -179,9 +186,9 @@ export default function UserListPage({ params }: { params: Promise<{ tenantId: s
       });
       closeCreateDialog();
       usersQ.refetch();
-      toast.success("成员已添加");
+      toast.success(t("members.toastAdded"));
     } catch (err) {
-      toast.error(`添加失败：${toApiError(err).message}`);
+      toast.error(t("common.addFailed", { message: toApiError(err).message }));
     }
   }
 
@@ -212,9 +219,9 @@ export default function UserListPage({ params }: { params: Promise<{ tenantId: s
       }
       setEditTarget(null);
       usersQ.refetch();
-      toast.success("用户已更新");
+      toast.success(t("members.toastUpdated"));
     } catch (err) {
-      toast.error(`更新失败：${toApiError(err).message}`);
+      toast.error(t("common.updateFailed", { message: toApiError(err).message }));
     }
   }
 
@@ -229,9 +236,9 @@ export default function UserListPage({ params }: { params: Promise<{ tenantId: s
       });
       setRoleTarget(null);
       usersQ.refetch();
-      toast.success("角色已分配");
+      toast.success(t("members.toastRolesAssigned"));
     } catch (err) {
-      toast.error(`角色分配失败：${toApiError(err).message}`);
+      toast.error(t("common.roleAssignFailed", { message: toApiError(err).message }));
     }
   }
 
@@ -241,20 +248,20 @@ export default function UserListPage({ params }: { params: Promise<{ tenantId: s
       await deleteMut.mutateAsync({ tenantId, userId: deleteTarget.id });
       setDeleteTarget(null);
       usersQ.refetch();
-      toast.success("成员已移除");
+      toast.success(t("members.toastRemoved"));
     } catch (err) {
-      toast.error(`移除失败：${toApiError(err).message}`);
+      toast.error(t("common.removeFailed", { message: toApiError(err).message }));
     }
   }
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title="租户成员"
+        title={t("members.title")}
         actions={
           <>
             <Button data-fn="M01.F04.I03" onClick={() => setCreateOpen(true)}>
-              添加成员
+              {t("members.add")}
             </Button>
           </>
         }
@@ -264,16 +271,19 @@ export default function UserListPage({ params }: { params: Promise<{ tenantId: s
           {usersQ.isPending ? (
             <LoadingState />
           ) : users.length === 0 ? (
-            <EmptyState title="还没有成员" description="添加第一个成员加入租户" />
+            <EmptyState
+              title={t("members.emptyTitle")}
+              description={t("members.emptyDescription")}
+            />
           ) : (
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>用户名</TableHead>
-                  <TableHead>邮箱</TableHead>
-                  <TableHead>状态</TableHead>
-                  <TableHead>角色</TableHead>
-                  <TableHead className="text-right">操作</TableHead>
+                  <TableHead>{t("common.username")}</TableHead>
+                  <TableHead>{t("common.email")}</TableHead>
+                  <TableHead>{t("common.status")}</TableHead>
+                  <TableHead>{t("common.role")}</TableHead>
+                  <TableHead className="text-right">{t("common.actions")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -284,11 +294,13 @@ export default function UserListPage({ params }: { params: Promise<{ tenantId: s
                     <TableCell>
                       <StatusBadge
                         status={u.status === "active" ? "active" : "disabled"}
-                        labels={{ disabled: "停用" }}
+                        labels={{ disabled: t("status.disabledShort") }}
                       />
                     </TableCell>
                     <TableCell>
-                      <span className="text-xs text-slate-500">{(u.roleIds ?? []).length} 项</span>
+                      <span className="text-xs text-slate-500">
+                        {t("common.itemsCount", { count: (u.roleIds ?? []).length })}
+                      </span>
                     </TableCell>
                     <TableCell className="text-right space-x-1">
                       <Button
@@ -297,7 +309,7 @@ export default function UserListPage({ params }: { params: Promise<{ tenantId: s
                         data-fn="M01.F02.I01"
                         onClick={() => setRoleTarget(u)}
                       >
-                        分配角色
+                        {t("members.assignRole")}
                       </Button>
                       <Button
                         variant="ghost"
@@ -305,7 +317,7 @@ export default function UserListPage({ params }: { params: Promise<{ tenantId: s
                         data-fn="M00.F02.I04"
                         onClick={() => setEditTarget(u)}
                       >
-                        编辑
+                        {t("common.edit")}
                       </Button>
                       <Button
                         variant="ghost"
@@ -314,7 +326,7 @@ export default function UserListPage({ params }: { params: Promise<{ tenantId: s
                         className="text-red-600 hover:text-red-700"
                         onClick={() => setDeleteTarget(u)}
                       >
-                        移除成员
+                        {t("members.remove")}
                       </Button>
                     </TableCell>
                   </TableRow>
@@ -336,12 +348,12 @@ export default function UserListPage({ params }: { params: Promise<{ tenantId: s
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>添加成员</DialogTitle>
-            <DialogDescription>从平台已有用户中选择（不创建新用户）。</DialogDescription>
+            <DialogTitle>{t("members.add")}</DialogTitle>
+            <DialogDescription>{t("members.addDesc")}</DialogDescription>
           </DialogHeader>
           <Input
             data-testid="member-search-input"
-            placeholder="输入用户名或邮箱搜索"
+            placeholder={t("members.searchPlaceholder")}
             value={searchQuery}
             onChange={(e) => {
               setSearchQuery(e.target.value);
@@ -350,11 +362,9 @@ export default function UserListPage({ params }: { params: Promise<{ tenantId: s
           />
           <div className="max-h-64 overflow-y-auto rounded border" data-testid="member-search-list">
             {candidatesQ.isPending ? (
-              <p className="p-3 text-sm text-slate-500">搜索中…</p>
+              <p className="p-3 text-sm text-slate-500">{t("members.searching")}</p>
             ) : candidates.length === 0 ? (
-              <p className="p-3 text-sm text-slate-500">
-                未找到匹配用户（本页面只添加已有用户，不创建新用户）
-              </p>
+              <p className="p-3 text-sm text-slate-500">{t("members.noMatch")}</p>
             ) : (
               candidates.map((c) => {
                 const inTenant = isMember(c);
@@ -373,7 +383,9 @@ export default function UserListPage({ params }: { params: Promise<{ tenantId: s
                       <span className="font-medium">{c.username}</span>
                       <span className="ml-2 text-xs text-slate-500">{c.email}</span>
                     </span>
-                    {inTenant && <span className="text-xs text-amber-600">已在租户中</span>}
+                    {inTenant && (
+                      <span className="text-xs text-amber-600">{t("members.alreadyInTenant")}</span>
+                    )}
                   </button>
                 );
               })
@@ -381,7 +393,7 @@ export default function UserListPage({ params }: { params: Promise<{ tenantId: s
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={closeCreateDialog}>
-              取消
+              {t("common.cancel")}
             </Button>
             <Button
               data-fn="M01.F04.I03"
@@ -389,7 +401,7 @@ export default function UserListPage({ params }: { params: Promise<{ tenantId: s
               disabled={!picked || createMut.isPending}
               onClick={onPickConfirm}
             >
-              {createMut.isPending ? "添加中…" : "添加"}
+              {createMut.isPending ? t("common.adding") : t("common.add")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -398,7 +410,7 @@ export default function UserListPage({ params }: { params: Promise<{ tenantId: s
       <CrudDialog
         open={Boolean(editTarget)}
         onOpenChange={(o) => !o && setEditTarget(null)}
-        title="编辑用户"
+        title={t("members.editTitle")}
         fields={EDIT_FIELDS}
         initialValues={
           editTarget ? { email: editTarget.email, status: editTarget.status } : undefined
@@ -410,17 +422,17 @@ export default function UserListPage({ params }: { params: Promise<{ tenantId: s
       <CrudDialog
         open={Boolean(roleTarget)}
         onOpenChange={(o) => !o && setRoleTarget(null)}
-        title={`分配角色：${roleTarget?.username ?? ""}`}
+        title={t("members.assignTitle", { username: roleTarget?.username ?? "" })}
         fields={[
           {
             name: "roleIds",
-            label: "角色（多选）",
+            label: t("members.rolesField"),
             type: "select",
             // 2026-11-04 人工测试反馈（批 11）：选项只显示角色名称，不显示角色代码
             options: roles.map((r) => ({ value: r.id, label: r.roleName })),
           },
         ]}
-        submitText="保存角色"
+        submitText={t("members.saveRoles")}
         loading={roleAssignMut.isPending}
         initialValues={roleTarget ? { roleIds: roleTarget.roleIds ?? [] } : undefined}
         renderField={(_field, value, onChange) => (
@@ -452,9 +464,9 @@ export default function UserListPage({ params }: { params: Promise<{ tenantId: s
       <ConfirmDialog
         open={Boolean(deleteTarget)}
         onOpenChange={(o) => !o && setDeleteTarget(null)}
-        title={`移除成员「${deleteTarget?.username ?? ""}？`}
-        description="成员移除后不可恢复，已分配的关联角色也会一并解除。"
-        confirmText="移除"
+        title={t("members.removeTitle", { name: deleteTarget?.username ?? "" })}
+        description={t("members.removeDesc")}
+        confirmText={t("members.removeConfirm")}
         destructive
         loading={deleteMut.isPending}
         onConfirm={confirmDelete}

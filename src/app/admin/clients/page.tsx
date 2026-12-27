@@ -32,6 +32,9 @@ import { ConfirmDialog } from "@/components/app/confirm-dialog";
 import { CrudDialog, type FieldDef } from "@/components/app/crud-dialog";
 import { toApiError } from "@/api/http-client";
 import { toast } from "sonner";
+import { useI18n } from "@/i18n/use-i18n";
+
+type Translate = ReturnType<typeof useI18n>["t"];
 
 /** 展示行：契约 OAuthClient（status 为数字 smallint，家族约定 1=启用 / 0=停用）。
  * 批 23：icon/sortOrder/isFirstParty 幻影字段已从接口面剔除（契约/DB/逻辑三处全无）。 */
@@ -44,29 +47,38 @@ interface AppRow {
   status: number;
 }
 
-const FIELDS: FieldDef[] = [
-  {
-    name: "clientName",
-    label: "名称",
-    required: true,
-    placeholder: "建筑工程实验室管理系统",
-  },
-  { name: "clientId", label: "客户端 ID", required: true, placeholder: "lab-management" },
-  {
-    name: "status",
-    label: "状态",
-    type: "select",
-    required: true,
-    defaultValue: "1",
-    options: [
-      { value: "1", label: "启用" },
-      { value: "0", label: "停用" },
-    ],
-  },
-  { name: "scopesText", label: "授权范围（逗号分隔）", placeholder: "lab.read, lab.write" },
-];
+function makeFields(tr: Translate): FieldDef[] {
+  return [
+    {
+      name: "clientName",
+      label: tr("common.name"),
+      required: true,
+      placeholder: tr("clients.field.namePlaceholder"),
+    },
+    {
+      name: "clientId",
+      label: tr("common.clientId"),
+      required: true,
+      placeholder: "lab-management",
+    },
+    {
+      name: "status",
+      label: tr("common.status"),
+      type: "select",
+      required: true,
+      defaultValue: "1",
+      options: [
+        { value: "1", label: tr("status.active") },
+        { value: "0", label: tr("status.suspended") },
+      ],
+    },
+    { name: "scopesText", label: tr("clients.field.scopes"), placeholder: "lab.read, lab.write" },
+  ];
+}
 
-const EDIT_FIELDS = FIELDS.filter((f) => f.name !== "clientId");
+function makeEditFields(tr: Translate): FieldDef[] {
+  return makeFields(tr).filter((f) => f.name !== "clientId");
+}
 
 // status 家族约定：契约/后端/fixture 全是 smallint 数字（1=启用 / 0=停用）
 const statusIsActive = (s: unknown) => s === 1;
@@ -96,6 +108,9 @@ function toClientInput(values: Record<string, unknown>): Record<string, unknown>
 }
 
 export default function AppListPage() {
+  const { t: tr } = useI18n();
+  const FIELDS = makeFields(tr);
+  const EDIT_FIELDS = makeEditFields(tr);
   const list = useAdminClientsListClients();
   const createMut = useAdminClientsCreateClient();
   const updateMut = useAdminClientsUpdateClient();
@@ -115,9 +130,9 @@ export default function AppListPage() {
       });
       setCreateOpen(false);
       list.refetch();
-      toast.success("应用已创建");
+      toast.success(tr("clients.toastCreated"));
     } catch (err) {
-      toast.error(`创建失败：${toApiError(err).message}`);
+      toast.error(tr("common.createFailed", { message: toApiError(err).message }));
     }
   }
 
@@ -140,9 +155,9 @@ export default function AppListPage() {
       });
       setEditTarget(null);
       list.refetch();
-      toast.success("应用已更新");
+      toast.success(tr("clients.toastUpdated"));
     } catch (err) {
-      toast.error(`更新失败：${toApiError(err).message}`);
+      toast.error(tr("common.updateFailed", { message: toApiError(err).message }));
     }
   }
 
@@ -153,9 +168,9 @@ export default function AppListPage() {
         data: { status: statusIsActive(a.status) ? 0 : 1 },
       } as never);
       list.refetch();
-      toast.success("状态已切换");
+      toast.success(tr("clients.toastStatus"));
     } catch (err) {
-      toast.error(`状态切换失败：${toApiError(err).message}`);
+      toast.error(tr("common.statusToggleFailed", { message: toApiError(err).message }));
     }
   }
 
@@ -165,20 +180,20 @@ export default function AppListPage() {
       await deleteMut.mutateAsync({ clientId: deleteTarget.clientId });
       setDeleteTarget(null);
       list.refetch();
-      toast.success("应用已删除");
+      toast.success(tr("clients.toastDeleted"));
     } catch (err) {
-      toast.error(`删除失败：${toApiError(err).message}`);
+      toast.error(tr("common.deleteFailed", { message: toApiError(err).message }));
     }
   }
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title="应用维护"
-        description="平台级业务应用（同时承载 OAuth client）。每个应用有菜单树，租户通过订阅获得应用，再在租户内部分发菜单给角色。"
+        title={tr("clients.title")}
+        description={tr("clients.description")}
         actions={
           <Button data-fn="M04.F01.I02" onClick={() => setCreateOpen(true)}>
-            新建应用
+            {tr("clients.create")}
           </Button>
         }
       />
@@ -189,15 +204,18 @@ export default function AppListPage() {
           {list.isPending ? (
             <LoadingState />
           ) : apps.length === 0 ? (
-            <EmptyState title="还没有应用" description="创建第一个应用以承载菜单" />
+            <EmptyState
+              title={tr("clients.emptyTitle")}
+              description={tr("clients.emptyDescription")}
+            />
           ) : (
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>代码</TableHead>
-                  <TableHead>名称</TableHead>
-                  <TableHead>状态</TableHead>
-                  <TableHead className="text-right">操作</TableHead>
+                  <TableHead>{tr("common.code")}</TableHead>
+                  <TableHead>{tr("common.name")}</TableHead>
+                  <TableHead>{tr("common.status")}</TableHead>
+                  <TableHead className="text-right">{tr("common.actions")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -220,7 +238,7 @@ export default function AppListPage() {
                         data-fn="M04.F02.I01"
                         onClick={() => toggleStatus(a)}
                       >
-                        {statusIsActive(a.status) ? "停用" : "启用"}
+                        {statusIsActive(a.status) ? tr("common.disable") : tr("common.enable")}
                       </Button>
                       <Button
                         variant="ghost"
@@ -228,7 +246,7 @@ export default function AppListPage() {
                         data-fn="M04.F01.I04"
                         onClick={() => setEditTarget(a)}
                       >
-                        编辑
+                        {tr("common.edit")}
                       </Button>
                       <Button
                         variant="ghost"
@@ -237,10 +255,12 @@ export default function AppListPage() {
                         className="text-red-600 hover:text-red-700"
                         onClick={() => setDeleteTarget(a)}
                       >
-                        删除
+                        {tr("common.delete")}
                       </Button>
                       <Button variant="ghost" size="sm" asChild>
-                        <Link href={`/admin/clients/${a.clientId}/menus`}>菜单</Link>
+                        <Link href={`/admin/clients/${a.clientId}/menus`}>
+                          {tr("clients.menuLink")}
+                        </Link>
                       </Button>
                     </TableCell>
                   </TableRow>
@@ -254,10 +274,10 @@ export default function AppListPage() {
       <CrudDialog
         open={createOpen}
         onOpenChange={setCreateOpen}
-        title="新建应用"
-        description="应用同时也是 OAuth client；创建后会自动绑定到菜单树。"
+        title={tr("clients.create")}
+        description={tr("clients.createDesc")}
         fields={FIELDS}
-        submitText="创建"
+        submitText={tr("common.create")}
         loading={createMut.isPending}
         onSubmit={onCreate}
       />
@@ -265,7 +285,7 @@ export default function AppListPage() {
       <CrudDialog
         open={Boolean(editTarget)}
         onOpenChange={(o) => !o && setEditTarget(null)}
-        title="编辑应用"
+        title={tr("clients.editTitle")}
         fields={EDIT_FIELDS}
         initialValues={
           editTarget
@@ -283,9 +303,9 @@ export default function AppListPage() {
       <ConfirmDialog
         open={Boolean(deleteTarget)}
         onOpenChange={(o) => !o && setDeleteTarget(null)}
-        title={`删除应用「${deleteTarget ? rowName(deleteTarget) : ""}」？`}
-        description="应用删除将一并删除其下所有菜单。不可撤销。"
-        confirmText="删除"
+        title={tr("clients.deleteTitle", { name: deleteTarget ? rowName(deleteTarget) : "" })}
+        description={tr("clients.deleteDesc")}
+        confirmText={tr("common.delete")}
         destructive
         loading={deleteMut.isPending}
         onConfirm={confirmDelete}

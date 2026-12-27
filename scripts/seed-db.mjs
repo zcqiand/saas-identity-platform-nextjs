@@ -63,6 +63,9 @@ const ZERO_UUID = "00000000-0000-0000-0000-000000000000";
 const DEFAULT_CLIENT_ID = "lab-management";
 // tenant_application 固定 id：可读 UUID（0000..-d0..-..-..-000N，N=租户序号）
 const TENANT_APP_ID_PREFIX = "00000000-0000-0000-0000-d0000000000";
+// i18n 语言租户（tenantKey 形如 acme-<sfx>）：额外订阅本地化 lab-management-<sfx> 应用
+const LOCALE_SUFFIX_RE = /^(?:.*)-(tw|en|ja|de|es)$/;
+const TENANT_APP_LOCALE_FIRST_GROUP_PREFIX = "d1";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -295,19 +298,41 @@ if (isMain)
     );
 
     // 6. tenant_application（每租户订阅 DEFAULT_CLIENT_ID 至 2027 年底；固定可读 UUID）
-    await insertAll(
-      "tenant_application",
-      ["id", "tenant_id", "client_id", "status", "expire_time", "created_at"],
-      tenants.map((t, i) => [
-        `${TENANT_APP_ID_PREFIX}${i + 1}`,
+    //    + 语言租户追加订阅本地化 lab-management-<sfx>（若该应用存在）
+    const appClientIds = new Set(apps.map((a) => a.clientId));
+    const tenantAppRows = tenants.map((t, i) => [
+      `${TENANT_APP_ID_PREFIX}${i + 1}`,
+      resolveId(t.id),
+      DEFAULT_CLIENT_ID,
+      1,
+      "2027-12-31T23:59:59Z",
+      t.createdAt,
+    ]);
+    const localizedAppRows = [];
+    tenants.forEach((t, i) => {
+      const m = LOCALE_SUFFIX_RE.exec(t.tenantKey ?? "");
+      if (!m) return;
+      const localizedClientId = `${DEFAULT_CLIENT_ID}-${m[1]}`;
+      if (!appClientIds.has(localizedClientId)) return;
+      localizedAppRows.push([
+        `00000000-0000-0000-0000-${TENANT_APP_LOCALE_FIRST_GROUP_PREFIX}${String(i + 1).padStart(10, "0")}`,
         resolveId(t.id),
-        DEFAULT_CLIENT_ID,
+        localizedClientId,
         1,
         "2027-12-31T23:59:59Z",
         t.createdAt,
-      ]),
+      ]);
+    });
+    const allTenantAppRows = [...tenantAppRows, ...localizedAppRows];
+    await insertAll(
+      "tenant_application",
+      ["id", "tenant_id", "client_id", "status", "expire_time", "created_at"],
+      allTenantAppRows,
     );
-    console.log(`[seed-db] tenant_application: ${tenants.length}`);
+    console.log(
+      `[seed-db] tenant_application: ${allTenantAppRows.length}` +
+        (localizedAppRows.length ? ` (locale +${localizedAppRows.length})` : ""),
+    );
 
     // 7. sys_menu（parentId null→零 UUID；sys_menu.client_id = app clientId，业务 code 形）
     const appCodeById = new Map(apps.map((a) => [a.id, a.clientId]));

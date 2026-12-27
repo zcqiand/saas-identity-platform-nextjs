@@ -32,6 +32,7 @@ import { PageHeader } from "@/components/app/page-header";
 import { buildTree, TreeTable } from "@/components/app/tree-table";
 import { toApiError } from "@/api/http-client";
 import { toast } from "sonner";
+import { useI18n } from "@/i18n/use-i18n";
 
 // TreeTable 泛型约束 TreeNode（children 兼容）——SysMenu 契约不带 children，
 // buildTree 产物按 admin menus 页先例断言 MenuNode（as unknown as）
@@ -45,6 +46,7 @@ export default function RoleMenuGrantPage({
   const { tenantId, roleId } = use(params);
   // 批 20：数据源 = 头部应用切换器选中项（selectedApp.id 即 clientId，app-switcher 写入）
   const { selectedApp } = useSelection();
+  const { t } = useI18n();
 
   // 批 14：角色名/代码（描述显示 角色 角色名称（代码））
   const roleQ = useTenantRolesGetSysRole(tenantId, roleId);
@@ -99,33 +101,38 @@ export default function RoleMenuGrantPage({
         params: { clientId: "" } as never,
       });
       grantQ.refetch();
-      toast.success("菜单授权已保存");
+      toast.success(t("roleMenu.toastSaved"));
     } catch (err) {
-      toast.error(`保存失败：${toApiError(err).message}`);
+      toast.error(t("common.saveFailed", { message: toApiError(err).message }));
     }
   }
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title="角色菜单授权"
+        title={t("roleMenu.title")}
         description={
           role ? (
             <>
-              角色 <span className="font-semibold text-slate-700">{role.roleName}</span>
-              <span className="font-mono text-xs text-slate-500">（{role.roleCode}）</span>
+              {t("roleMenu.roleLabel")}{" "}
+              <span className="font-semibold text-slate-700">{role.roleName}</span>
+              <span className="font-mono text-xs text-slate-500">
+                {t("roleMenu.roleCode", { code: role.roleCode })}
+              </span>
             </>
           ) : (
-            "角色"
+            t("roleMenu.roleLabel")
           )
         }
         actions={
           <div className="flex gap-2">
             <Button variant="outline" data-fn="M00.F04.I04" onClick={clearAll}>
-              清空
+              {t("roleMenu.clear")}
             </Button>
             <Button data-fn="M00.F04.I03" disabled={saveMut.isPending} onClick={save}>
-              {saveMut.isPending ? "保存中…" : `保存 (${granted.size})`}
+              {saveMut.isPending
+                ? t("common.saving")
+                : t("roleMenu.saveCount", { count: granted.size })}
             </Button>
           </div>
         }
@@ -134,23 +141,25 @@ export default function RoleMenuGrantPage({
       <Card>
         <CardHeader>
           <CardTitle className="text-base">
-            当前应用菜单
+            {t("roleMenu.currentAppMenus")}
             <span className="ml-2 text-xs text-slate-500">{selectedApp.name}</span>
-            <span className="ml-2 text-xs font-mono text-slate-500">{menus.length} 项</span>
+            <span className="ml-2 text-xs font-mono text-slate-500">
+              {t("common.itemsCount", { count: menus.length })}
+            </span>
           </CardTitle>
         </CardHeader>
         <CardContent className="px-0">
           {menusQ.isPending ? (
-            <p className="px-6 py-4 text-sm text-slate-500">加载中…</p>
+            <p className="px-6 py-4 text-sm text-slate-500">{t("common.loading")}</p>
           ) : menus.length === 0 ? (
-            <p className="px-6 py-4 text-sm text-slate-500">暂无菜单</p>
+            <p className="px-6 py-4 text-sm text-slate-500">{t("roleMenu.noMenus")}</p>
           ) : (
             <Table>
               <TableHeader>
                 <TableRow>
                   <TableHead className="w-12"></TableHead>
-                  <TableHead>菜单</TableHead>
-                  <TableHead className="text-right">路径</TableHead>
+                  <TableHead>{t("common.menu")}</TableHead>
+                  <TableHead className="text-right">{t("common.path")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -184,7 +193,7 @@ export default function RoleMenuGrantPage({
                             {hasChildren && (
                               <button
                                 type="button"
-                                aria-label={expanded ? "折叠" : "展开"}
+                                aria-label={expanded ? t("common.collapse") : t("common.expand")}
                                 onClick={(e) => {
                                   e.stopPropagation();
                                   onToggle();

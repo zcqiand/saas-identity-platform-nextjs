@@ -32,37 +32,62 @@ import { ConfirmDialog } from "@/components/app/confirm-dialog";
 import { CrudDialog, type FieldDef } from "@/components/app/crud-dialog";
 import { toApiError } from "@/api/http-client";
 import { toast } from "sonner";
+import { useI18n } from "@/i18n/use-i18n";
+
+type Translate = ReturnType<typeof useI18n>["t"];
 
 /** M00.F05 状态码（家族约定 2026-09-10）：0=待激活 / 1=启用 / 2=停用 */
-const STATUS_OPTIONS = [
-  { value: "0", label: "待激活" },
-  { value: "1", label: "启用" },
-  { value: "2", label: "停用" },
-];
-
-const SUBSCRIBE_FIELDS: FieldDef[] = [
-  { name: "clientId", label: "客户端 ID", required: true, placeholder: "lab-management" },
-  { name: "expireTime", label: "到期时间", placeholder: "2027-01-01T00:00:00Z（留空=永久）" },
-];
-
-const UPDATE_FIELDS: FieldDef[] = [
-  {
-    name: "status",
-    label: "状态",
-    type: "select",
-    required: true,
-    defaultValue: "1",
-    options: STATUS_OPTIONS,
-  },
-  { name: "expireTime", label: "到期时间", placeholder: "留空=永久" },
-];
-
-function statusLabel(s: number): string {
-  return STATUS_OPTIONS.find((o) => o.value === String(s))?.label ?? `状态 ${s}`;
+function makeStatusOptions(tr: Translate) {
+  return [
+    { value: "0", label: tr("tenantApps.status.pending") },
+    { value: "1", label: tr("tenantApps.status.active") },
+    { value: "2", label: tr("tenantApps.status.suspended") },
+  ];
 }
 
-function formatExpire(expireTime?: string): string {
-  if (!expireTime) return "永久";
+function makeSubscribeFields(tr: Translate): FieldDef[] {
+  return [
+    {
+      name: "clientId",
+      label: tr("common.clientId"),
+      required: true,
+      placeholder: "lab-management",
+    },
+    {
+      name: "expireTime",
+      label: tr("common.expireTime"),
+      placeholder: tr("tenantApps.expirePlaceholder"),
+    },
+  ];
+}
+
+function makeUpdateFields(tr: Translate): FieldDef[] {
+  return [
+    {
+      name: "status",
+      label: tr("common.status"),
+      type: "select",
+      required: true,
+      defaultValue: "1",
+      options: makeStatusOptions(tr),
+    },
+    {
+      name: "expireTime",
+      label: tr("common.expireTime"),
+      placeholder: tr("tenantApps.expirePlaceholderShort"),
+    },
+  ];
+}
+
+function statusLabel(s: number, tr: Translate): string {
+  return (
+    makeStatusOptions(tr).find((o) => o.value === String(s))?.label ??
+    tr("common.statusWithValue", { value: s })
+  );
+}
+
+function formatExpire(expireTime: string | undefined, tr: Translate): string {
+  if (!expireTime) return tr("common.permanent");
   return expireTime.slice(0, 10);
 }
 
@@ -72,6 +97,9 @@ export default function TenantApplicationsListPage({
   params: Promise<{ tenantId: string }>;
 }) {
   const { tenantId } = use(params);
+  const { t: tr } = useI18n();
+  const SUBSCRIBE_FIELDS = makeSubscribeFields(tr);
+  const UPDATE_FIELDS = makeUpdateFields(tr);
   // 2026-12-06 人裁：页面单标题——租户上下文复述副标题（「X 的应用订阅」）退役，
   // 顶栏租户切换器已承载该信息；tenantQ 取名链随之整链退役。
   const list = useTenantApplicationsListTenantApplications(tenantId, {
@@ -97,7 +125,7 @@ export default function TenantApplicationsListPage({
   for (const c of clients) {
     if (c.clientId) appNameBy.set(c.clientId, c.clientName ?? "—");
   }
-  const appName = (clientId: string) => appNameBy.get(clientId) ?? "未知应用";
+  const appName = (clientId: string) => appNameBy.get(clientId) ?? tr("common.unknownApp");
 
   async function onSubscribe(values: Record<string, unknown>) {
     try {
@@ -110,9 +138,9 @@ export default function TenantApplicationsListPage({
       });
       setSubscribeOpen(false);
       list.refetch();
-      toast.success("应用已订阅");
+      toast.success(tr("tenantApps.toastSubscribed"));
     } catch (err) {
-      toast.error(`订阅失败：${toApiError(err).message}`);
+      toast.error(tr("common.subscribeFailed", { message: toApiError(err).message }));
     }
   }
 
@@ -129,9 +157,9 @@ export default function TenantApplicationsListPage({
       });
       setEditTarget(null);
       list.refetch();
-      toast.success("订阅已更新");
+      toast.success(tr("tenantApps.toastUpdated"));
     } catch (err) {
-      toast.error(`更新失败：${toApiError(err).message}`);
+      toast.error(tr("common.updateFailed", { message: toApiError(err).message }));
     }
   }
 
@@ -141,19 +169,19 @@ export default function TenantApplicationsListPage({
       await removeMut.mutateAsync({ tenantId, clientId: removeTarget.clientId });
       setRemoveTarget(null);
       list.refetch();
-      toast.success("订阅已取消");
+      toast.success(tr("tenantApps.toastRemoved"));
     } catch (err) {
-      toast.error(`取消失败：${toApiError(err).message}`);
+      toast.error(tr("common.unsubscribeFailed", { message: toApiError(err).message }));
     }
   }
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title="租户应用"
+        title={tr("nav.tenantApps")}
         actions={
           <Button data-fn="M00.F05.I02" onClick={() => setSubscribeOpen(true)}>
-            订阅应用
+            {tr("tenantApps.subscribe")}
           </Button>
         }
       />
@@ -163,8 +191,8 @@ export default function TenantApplicationsListPage({
             <LoadingState />
           ) : apps.length === 0 ? (
             <EmptyState
-              title="还没有订阅应用"
-              description="点击「订阅应用」为租户启用第一个业务应用"
+              title={tr("tenantApps.emptyTitle")}
+              description={tr("tenantApps.emptyDescription")}
             />
           ) : (
             <Table>
@@ -172,11 +200,11 @@ export default function TenantApplicationsListPage({
                 <TableRow>
                   {/* 2026-11-04 人工测试反馈：客户端 ID 在前且定宽，应用名称吃剩余宽度；
                       第三批：界面去英文——Client ID → 客户端 ID */}
-                  <TableHead className="w-44">客户端 ID</TableHead>
-                  <TableHead>应用名称</TableHead>
-                  <TableHead className="w-20">状态</TableHead>
-                  <TableHead className="w-28">到期时间</TableHead>
-                  <TableHead className="text-right">操作</TableHead>
+                  <TableHead className="w-44">{tr("common.clientId")}</TableHead>
+                  <TableHead>{tr("common.appName")}</TableHead>
+                  <TableHead className="w-20">{tr("common.status")}</TableHead>
+                  <TableHead className="w-28">{tr("common.expireTime")}</TableHead>
+                  <TableHead className="text-right">{tr("common.actions")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -194,11 +222,11 @@ export default function TenantApplicationsListPage({
                               : "bg-slate-100 text-slate-600"
                         }`}
                       >
-                        {statusLabel(a.status)}
+                        {statusLabel(a.status, tr)}
                       </span>
                     </TableCell>
                     <TableCell className="text-xs text-slate-600">
-                      {formatExpire(a.expireTime)}
+                      {formatExpire(a.expireTime, tr)}
                     </TableCell>
                     <TableCell className="text-right space-x-1">
                       <Button
@@ -207,7 +235,7 @@ export default function TenantApplicationsListPage({
                         data-fn="M00.F05.I03"
                         onClick={() => setEditTarget(a)}
                       >
-                        编辑
+                        {tr("common.edit")}
                       </Button>
                       <Button
                         variant="ghost"
@@ -216,7 +244,7 @@ export default function TenantApplicationsListPage({
                         className="text-red-600 hover:text-red-700"
                         onClick={() => setRemoveTarget(a)}
                       >
-                        取消订阅
+                        {tr("tenantApps.unsubscribe")}
                       </Button>
                     </TableCell>
                   </TableRow>
@@ -230,10 +258,10 @@ export default function TenantApplicationsListPage({
       <CrudDialog
         open={subscribeOpen}
         onOpenChange={setSubscribeOpen}
-        title="订阅应用"
-        description="输入应用的客户端 ID 与（可选）到期时间。订阅后租户内的角色可分配菜单权限。"
+        title={tr("tenantApps.subscribe")}
+        description={tr("tenantApps.subscribeDesc")}
         fields={SUBSCRIBE_FIELDS}
-        submitText="创建"
+        submitText={tr("common.create")}
         loading={subscribeMut.isPending}
         onSubmit={onSubscribe}
       />
@@ -241,7 +269,7 @@ export default function TenantApplicationsListPage({
       <CrudDialog
         open={Boolean(editTarget)}
         onOpenChange={(o) => !o && setEditTarget(null)}
-        title="编辑订阅"
+        title={tr("tenantApps.editTitle")}
         fields={UPDATE_FIELDS}
         initialValues={
           editTarget
@@ -258,9 +286,11 @@ export default function TenantApplicationsListPage({
       <ConfirmDialog
         open={Boolean(removeTarget)}
         onOpenChange={(o) => !o && setRemoveTarget(null)}
-        title={`取消订阅「${removeTarget ? appName(removeTarget.clientId) : ""}」？`}
-        description="租户下该应用的所有角色菜单授权将一并清除。不可撤销。"
-        confirmText="取消订阅"
+        title={tr("tenantApps.removeTitle", {
+          name: removeTarget ? appName(removeTarget.clientId) : "",
+        })}
+        description={tr("tenantApps.removeDesc")}
+        confirmText={tr("tenantApps.unsubscribe")}
         destructive
         loading={removeMut.isPending}
         onConfirm={confirmRemove}

@@ -21,7 +21,10 @@ import { Toaster } from "@/components/ui/sonner";
 import { useTenant } from "@/state/tenant-context";
 import { getApiMode, getSelectedBackend } from "@/api/backend-config";
 import { BackendBadge } from "@/components/app/backend-badge";
+import { LanguageSwitcher } from "@/components/app/language-switcher";
 import { useSessionsLogin } from "@/api/endpoints/auth/auth";
+import { isLocale } from "@/i18n";
+import { useI18n } from "@/i18n/use-i18n";
 import type { LoginResponse } from "@/api/endpoints.schemas";
 import { buildSsoReturnUrl } from "@/lib/sso-return-url";
 // 2026-09-11 ④（E2E REQ-2026-006）：补 OAuth 跳板分支，authorize 走真源
@@ -42,6 +45,7 @@ export default function LoginPage() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const router = useRouter();
+  const { t, setLocale } = useI18n();
   const { login } = useTenant();
   const apiMode = getApiMode();
   const [submitting, setSubmitting] = useState(false);
@@ -97,6 +101,14 @@ export default function LoginPage() {
     }
   }, []);
 
+  // URL ?locale=<code> 优先（lab 登录页切换器随 authorize 跳转带过来）；无效值忽略。
+  // 覆盖顺序：useI18n 先按 localStorage 初始化，本 effect 再以 URL 显式选择为准。
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const fromUrl = new URLSearchParams(window.location.search).get("locale");
+    if (isLocale(fromUrl)) setLocale(fromUrl);
+  }, [setLocale]);
+
   // RFC 6749 §4.1.2：授权码回跳不依赖 onSubmit —— 资源所有者已登录（saas session
   // 已在）时无需再认证，解析出 code+redirect_uri 即刻回跳。否则已登录用户落在
   // 登录页没表单可提交，code 永远回不到 RP（RequireAuth 已放行本页渲染）。
@@ -120,7 +132,7 @@ export default function LoginPage() {
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!loginClientId) {
-      toast.error("缺少 clientId：请通过 OAuth 跳转访问，或配置 NEXT_PUBLIC_LOGIN_CLIENT_ID");
+      toast.error(t("login.error.missingClientId"));
       return;
     }
     setSubmitting(true);
@@ -133,7 +145,7 @@ export default function LoginPage() {
       // 不再手写结构 shim。运行时字段缺失按「缺 token」分支拒绝。
       const data: LoginResponse | undefined = res.data;
       if (!data?.accessToken || !data.refreshToken) {
-        toast.error("登录响应缺少 token，请联系管理员");
+        toast.error(t("login.error.missingToken"));
         return;
       }
       login({
@@ -161,7 +173,7 @@ export default function LoginPage() {
             window.location.href = url;
           } catch (err) {
             console.error("[SSO/login] oauth redirect build failed:", err);
-            toast.error("OAuth 回跳 URL 构造失败");
+            toast.error(t("login.error.oauthReturnUrl"));
           }
           return;
         }
@@ -187,7 +199,7 @@ export default function LoginPage() {
               window.location.href = target;
             } catch (err) {
               console.error("[SSO/login] oauth authorize (after submit) failed:", err);
-              toast.error("OAuth 授权失败，请重试");
+              toast.error(t("login.error.oauthAuthorize"));
               // 留在登录页让用户重试
             }
           })();
@@ -201,12 +213,15 @@ export default function LoginPage() {
       // 失败 5 次锁定（后端 15min 自动解锁）
       const msg =
         apiErr.status === 423 || apiErr.status === 429
-          ? "账号已被锁定，请 15 分钟后再试"
+          ? t("login.error.locked")
           : apiErr.status === 401
-            ? "用户名或密码错误"
+            ? t("login.error.invalidCredentials")
             : apiErr.status === 0
               ? // 显示实际请求目标（选择器可切，env 标签会误导）：未选择 = env 默认
-                `后端不可达（${getSelectedBackend() || `${apiMode}·env 默认`}）：${apiErr.message}`
+                t("login.error.backendUnreachable", {
+                  target: getSelectedBackend() || `${apiMode}${t("login.envDefaultSuffix")}`,
+                  message: apiErr.message,
+                })
               : apiErr.message;
       toast.error(msg);
     } finally {
@@ -220,17 +235,15 @@ export default function LoginPage() {
       <Toaster />
       <Card className="w-full max-w-md shadow-lg">
         <CardHeader className="space-y-2">
-          <CardTitle className="text-lg">SaaS 多租户多应用身份平台</CardTitle>
-          <CardDescription>
-            {oauthReturn
-              ? "有外部应用通过 SSO 请求登录，登录后将自动返回"
-              : "使用账号密码登录管理控制台"}
+          <CardTitle className="break-words text-lg">{t("login.title")}</CardTitle>
+          <CardDescription className="break-words">
+            {oauthReturn ? t("login.description.oauth") : t("login.description.default")}
           </CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={onSubmit} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="username">用户名</Label>
+              <Label htmlFor="username">{t("login.username")}</Label>
               <Input
                 id="username"
                 value={username}
@@ -241,34 +254,39 @@ export default function LoginPage() {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="password">密码</Label>
+              <Label htmlFor="password">{t("login.password")}</Label>
               <Input
                 id="password"
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="请输入密码"
+                placeholder={t("login.passwordPlaceholder")}
                 required
                 autoComplete="current-password"
               />
             </div>
             <Button type="submit" className="w-full" disabled={submitting} data-fn="M01.F04.I03">
-              {submitting ? "登录中…" : "登录"}
+              {submitting ? t("login.submitting") : t("login.submit")}
             </Button>
           </form>
 
+          {/* 2026-12-27 人裁：登录页选语言（六语，默认 zh-CN）移到登录按钮下方 */}
+          <div className="mt-4">
+            <LanguageSwitcher />
+          </div>
+
           <div className="mt-6 pt-4 border-t space-y-4">
             <div className="rounded-md bg-amber-50 border border-amber-200 p-3 text-xs space-y-2">
-              <p className="font-medium text-amber-900">🔐 演示账号</p>
+              <p className="font-medium text-amber-900">{t("login.demoTitle")}</p>
               <ul className="space-y-1 text-amber-800">
                 <li className="flex items-center gap-2">
-                  <span className="shrink-0">账号</span>
+                  <span className="shrink-0">{t("login.demoAccount")}</span>
                   <code className="font-mono bg-white px-1.5 py-0.5 rounded border border-amber-200">
                     alice
                   </code>
                 </li>
                 <li className="flex items-center gap-2">
-                  <span className="shrink-0">密码</span>
+                  <span className="shrink-0">{t("login.demoPassword")}</span>
                   <code className="font-mono bg-white px-1.5 py-0.5 rounded border border-amber-200">
                     dev123456
                   </code>
@@ -279,7 +297,7 @@ export default function LoginPage() {
             {/* 2026-09-12：静态 env 标签 → BackendBadge 切换器（dev 诊断，
                 选择持久化 localStorage，下一个请求即生效，含登录 POST 本身） */}
             <div className="space-y-1">
-              <p className="text-xs text-slate-400">后端模式（切换后下一个请求即生效）</p>
+              <p className="break-words text-xs text-slate-400">{t("login.backendModeHint")}</p>
               <BackendBadge variant="plain" />
             </div>
           </div>

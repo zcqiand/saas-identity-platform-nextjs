@@ -1,11 +1,15 @@
+"use client";
+
 import { Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/i18n/use-i18n";
 
 /**
  * 列表加载态。数据未就绪时统一用这个，禁止渲染空表/空态（会把"加载中"误读成"无数据"）。
  * 用法：`{list.isPending ? <LoadingState /> : items.length === 0 ? <EmptyState .../> : <Table/>}`
  */
-function LoadingState({ className, label = "加载中…" }: { className?: string; label?: string }) {
+function LoadingState({ className, label }: { className?: string; label?: string }) {
+  const { t } = useI18n();
   return (
     <div
       className={cn(
@@ -14,7 +18,7 @@ function LoadingState({ className, label = "加载中…" }: { className?: strin
       )}
     >
       <Loader2 className="h-4 w-4 animate-spin" />
-      {label}
+      {label ?? t("common.loading")}
     </div>
   );
 }

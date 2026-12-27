@@ -19,6 +19,7 @@ import { useSelection } from "@/state/selection-context";
 // 批 24 simplify：barrel → 真源 tag 模块（ADR-0012 同款——barrel 同名 legacy 死桩
 // shadow 真导出的事故纪律，且 barrel 不再跟进新增 tag 如 admin-users）
 import { useAdminClientsListClients } from "@/api/endpoints/admin-clients/admin-clients";
+import { useI18n } from "@/i18n/use-i18n";
 
 interface AppRow {
   id?: string;
@@ -29,10 +30,11 @@ interface AppRow {
 export function AppSwitcher() {
   const { selectedApp, setSelectedApp } = useSelection();
   const clientsQ = useAdminClientsListClients();
+  const { t } = useI18n();
   const apps = (clientsQ.data?.data?.items ?? []) as AppRow[];
 
   const current = apps.find((a) => a.clientId === selectedApp.id);
-  const currentName = current?.clientName ?? selectedApp.name ?? "选择应用";
+  const currentName = current?.clientName ?? selectedApp.name ?? t("common.selectApp");
 
   return (
     <DropdownMenu>
@@ -44,7 +46,7 @@ export function AppSwitcher() {
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-64">
-        <DropdownMenuLabel>切换应用</DropdownMenuLabel>
+        <DropdownMenuLabel>{t("common.switchApp")}</DropdownMenuLabel>
         <DropdownMenuSeparator />
         {apps.map((a) => (
           <DropdownMenuItem

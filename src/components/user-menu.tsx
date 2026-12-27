@@ -16,6 +16,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useTenant } from "@/state/tenant-context";
+import { useI18n } from "@/i18n/use-i18n";
 
 export function UserMenu({ onLogout }: { onLogout: () => void | Promise<void> }) {
   // 用户名读登录会话（login 响应权威携带 user.username）。
@@ -23,7 +24,8 @@ export function UserMenu({ onLogout }: { onLogout: () => void | Promise<void> })
   // 但 CurrentUser 契约无 username 字段（只有 id/email/memberships）——映射漂移，永远
   // 回退「未登录」。会话态与登录页同源，无需额外请求。
   const { user } = useTenant();
-  const username = user?.username ?? "未登录";
+  const { t } = useI18n();
+  const username = user?.username ?? t("common.notLoggedIn");
 
   return (
     <DropdownMenu>
@@ -46,7 +48,7 @@ export function UserMenu({ onLogout }: { onLogout: () => void | Promise<void> })
           className="cursor-pointer"
         >
           <LogOut className="h-4 w-4 mr-2 text-slate-500" />
-          登出
+          {t("common.logout")}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

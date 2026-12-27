@@ -12,7 +12,7 @@ import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
 import { ChevronRight, Home } from "lucide-react";
 import { SidebarNav } from "./sidebar-nav";
-import { buildNavItems, PATH_SEGMENT_LABELS } from "./nav-items";
+import { buildNavItems, buildPathSegmentLabels } from "./nav-items";
 import { TenantSwitcher } from "@/components/tenant-switcher";
 import { AppSwitcher } from "@/components/app-switcher";
 import { UserMenu } from "@/components/user-menu";
@@ -20,6 +20,8 @@ import { Separator } from "@/components/ui/separator";
 import { Toaster } from "@/components/ui/sonner";
 import { useTenant } from "@/state/tenant-context";
 import { useSelection } from "@/state/selection-context";
+import { useI18n } from "@/i18n/use-i18n";
+import type { t as translateFn } from "@/i18n";
 
 interface Crumb {
   label: string;
@@ -31,14 +33,14 @@ interface Crumb {
 // 面包屑（2026-11-04 人工测试反馈第二批：不要租户名——直接 首页 > 一级菜单 > 二级菜单，
 // 标签与侧边栏菜单同源）。参数段跳过不渲染：tenants 后的租户段、clients 后的
 // clientId 段——它们是路由参数不是菜单，原样显示反而是噪音。
-function useBreadcrumbs(pathname: string): Crumb[] {
+function useBreadcrumbs(pathname: string, translate: typeof translateFn): Crumb[] {
+  const home = translate("breadcrumb.home");
+  const segmentLabels = buildPathSegmentLabels(translate);
   if (pathname === "/tenants" || pathname === "/") {
-    return [{ label: "首页", to: "/tenants", icon: <Home className="h-3.5 w-3.5" /> }];
+    return [{ label: home, to: "/tenants", icon: <Home className="h-3.5 w-3.5" /> }];
   }
   const segments = pathname.split("/").filter(Boolean);
-  const crumbs: Crumb[] = [
-    { label: "首页", to: "/tenants", icon: <Home className="h-3.5 w-3.5" /> },
-  ];
+  const crumbs: Crumb[] = [{ label: home, to: "/tenants", icon: <Home className="h-3.5 w-3.5" /> }];
   let path = "";
   for (let i = 0; i < segments.length; i++) {
     const seg = segments[i];
@@ -48,7 +50,7 @@ function useBreadcrumbs(pathname: string): Crumb[] {
     // 批 14（2026-11-04 人工测试反馈）：角色下钻页只要 首页 > 租户角色——
     // roles 后的 roleId 参数段与 menus 段都不出现
     if (prev === "roles" || (seg === "menus" && segments[i - 2] === "roles")) continue;
-    crumbs.push({ label: PATH_SEGMENT_LABELS[seg] ?? seg, to: path });
+    crumbs.push({ label: segmentLabels[seg] ?? seg, to: path });
   }
   return crumbs;
 }
@@ -58,11 +60,12 @@ export function AppShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const { currentTenantId, logout } = useTenant();
   const { selectedTenant } = useSelection();
+  const { locale, t } = useI18n();
   const tenantForNav =
     selectedTenant.id ?? currentTenantId ?? "00000000-0000-0000-0000-000000000001";
-  const crumbs = useBreadcrumbs(pathname);
+  const crumbs = useBreadcrumbs(pathname, t);
 
-  const navItems = useMemo(() => buildNavItems(tenantForNav), [tenantForNav]);
+  const navItems = useMemo(() => buildNavItems(tenantForNav, t), [tenantForNav, locale, t]);
 
   async function onLogout() {
     await logout();

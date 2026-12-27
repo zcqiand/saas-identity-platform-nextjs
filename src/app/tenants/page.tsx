@@ -32,28 +32,33 @@ import { useSelection } from "@/state/selection-context";
 import { toApiError } from "@/api/http-client";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/i18n/use-i18n";
 
-const FIELDS: FieldDef[] = [
-  { name: "tenantKey", label: "代码", required: true, placeholder: "acme" },
-  { name: "name", label: "名称", required: true, placeholder: "ACME Corp" },
-  {
-    name: "status",
-    label: "状态",
-    type: "select",
-    required: true,
-    defaultValue: "active",
-    options: [
-      { value: "active", label: "启用" },
-      { value: "suspended", label: "停用" },
-    ],
-  },
-];
+type Translate = ReturnType<typeof useI18n>["t"];
+
+function makeFields(tr: Translate): FieldDef[] {
+  return [
+    { name: "tenantKey", label: tr("common.code"), required: true, placeholder: "acme" },
+    { name: "name", label: tr("common.name"), required: true, placeholder: "ACME Corp" },
+    {
+      name: "status",
+      label: tr("common.status"),
+      type: "select",
+      required: true,
+      defaultValue: "active",
+      options: [
+        { value: "active", label: tr("status.active") },
+        { value: "suspended", label: tr("status.suspended") },
+      ],
+    },
+  ];
+}
 
 // 编辑态：tenantKey 是身份字段（引用面：成员/应用/角色路径与 SSO clientId 接线），创建后不可改
 // （2026-11-04 人工测试反馈：编辑租户 Code 不应可编辑）
-const EDIT_FIELDS: FieldDef[] = FIELDS.map((f) =>
-  f.name === "tenantKey" ? { ...f, disabled: true } : f,
-);
+function makeEditFields(tr: Translate): FieldDef[] {
+  return makeFields(tr).map((f) => (f.name === "tenantKey" ? { ...f, disabled: true } : f));
+}
 
 // 状态徽章两态文案与表单下拉统一（2026-11-04 人工测试反馈批 12：启用/停用）
 // 批 24 simplify：StatusBadge 默认文案已收敛 启用/停用，labels 覆盖不再需要
@@ -61,6 +66,9 @@ const EDIT_FIELDS: FieldDef[] = FIELDS.map((f) =>
 export default function TenantListPage() {
   const { selectedTenant, setSelectedTenant } = useSelection();
   const qc = useQueryClient();
+  const { t: tr } = useI18n();
+  const FIELDS = makeFields(tr);
+  const EDIT_FIELDS = makeEditFields(tr);
 
   const list = useQuery({
     queryKey: ["adminTenantsListTenants"],
@@ -71,9 +79,9 @@ export default function TenantListPage() {
     mutationFn: (data: CreateTenantRequest) => adminTenantsCreateTenant(data),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["adminTenantsListTenants"] });
-      toast.success("租户已创建");
+      toast.success(tr("tenants.toastCreated"));
     },
-    onError: (err) => toast.error(`创建失败：${toApiError(err).message}`),
+    onError: (err) => toast.error(tr("common.createFailed", { message: toApiError(err).message })),
   });
 
   const updateMut = useMutation({
@@ -81,18 +89,18 @@ export default function TenantListPage() {
       adminTenantsUpdateTenant(id, data),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["adminTenantsListTenants"] });
-      toast.success("租户已更新");
+      toast.success(tr("tenants.toastUpdated"));
     },
-    onError: (err) => toast.error(`更新失败：${toApiError(err).message}`),
+    onError: (err) => toast.error(tr("common.updateFailed", { message: toApiError(err).message })),
   });
 
   const deleteMut = useMutation({
     mutationFn: (id: string) => adminTenantsDeleteTenant(id),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["adminTenantsListTenants"] });
-      toast.success("租户已删除");
+      toast.success(tr("tenants.toastDeleted"));
     },
-    onError: (err) => toast.error(`删除失败：${toApiError(err).message}`),
+    onError: (err) => toast.error(tr("common.deleteFailed", { message: toApiError(err).message })),
   });
 
   const [createOpen, setCreateOpen] = useState(false);
@@ -105,10 +113,10 @@ export default function TenantListPage() {
       {/* 2026-12-06 人裁（页面单标题收口第二批扩展）：职责说明副标题与「已选中
           … (key)」复述退役——页头 h1 已是「租户维护」，选中态由行高亮承载 */}
       <PageHeader
-        title="租户维护"
+        title={tr("tenants.title")}
         actions={
           <Button data-fn="M00.F01.I02" onClick={() => setCreateOpen(true)}>
-            新建租户
+            {tr("tenants.create")}
           </Button>
         }
       />
@@ -117,17 +125,20 @@ export default function TenantListPage() {
           {list.isPending ? (
             <LoadingState />
           ) : tenants.length === 0 ? (
-            <EmptyState title="还没有租户" description="创建第一个租户开始使用" />
+            <EmptyState
+              title={tr("tenants.emptyTitle")}
+              description={tr("tenants.emptyDescription")}
+            />
           ) : (
             <Table>
               <TableHeader>
                 <TableRow>
                   <TableHead className="w-12"></TableHead>
                   {/* 2026-11-04 人工测试反馈：Code→代码；代码/状态定宽，名称吃剩余宽度 */}
-                  <TableHead className="w-32">代码</TableHead>
-                  <TableHead>名称</TableHead>
-                  <TableHead className="w-20">状态</TableHead>
-                  <TableHead className="text-right">操作</TableHead>
+                  <TableHead className="w-32">{tr("common.code")}</TableHead>
+                  <TableHead>{tr("common.name")}</TableHead>
+                  <TableHead className="w-20">{tr("common.status")}</TableHead>
+                  <TableHead className="text-right">{tr("common.actions")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -169,7 +180,7 @@ export default function TenantListPage() {
                             setEditTarget(t);
                           }}
                         >
-                          编辑
+                          {tr("common.edit")}
                         </Button>
                         <Button
                           variant="ghost"
@@ -181,7 +192,7 @@ export default function TenantListPage() {
                             setDeleteTarget(t);
                           }}
                         >
-                          删除
+                          {tr("common.delete")}
                         </Button>
                       </TableCell>
                     </TableRow>
@@ -196,10 +207,10 @@ export default function TenantListPage() {
       <CrudDialog
         open={createOpen}
         onOpenChange={setCreateOpen}
-        title="新建租户"
-        description="创建一个新的租户账号。代码与名称不可重复。"
+        title={tr("tenants.create")}
+        description={tr("tenants.createDesc")}
         fields={FIELDS}
-        submitText="创建"
+        submitText={tr("common.create")}
         loading={createMut.isPending}
         onSubmit={async (values) => {
           await createMut.mutateAsync(values as unknown as CreateTenantRequest);
@@ -210,7 +221,7 @@ export default function TenantListPage() {
       <CrudDialog
         open={Boolean(editTarget)}
         onOpenChange={(o) => !o && setEditTarget(null)}
-        title="编辑租户"
+        title={tr("tenants.editTitle")}
         fields={EDIT_FIELDS}
         initialValues={
           editTarget
@@ -234,9 +245,9 @@ export default function TenantListPage() {
       <ConfirmDialog
         open={Boolean(deleteTarget)}
         onOpenChange={(o) => !o && setDeleteTarget(null)}
-        title={`删除租户「${deleteTarget?.name ?? ""}？`}
-        description="删除后该租户下的用户、角色、API Key 数据将无法访问。操作不可撤销。"
-        confirmText="删除"
+        title={tr("tenants.deleteTitle", { name: deleteTarget?.name ?? "" })}
+        description={tr("tenants.deleteDesc")}
+        confirmText={tr("common.delete")}
         destructive
         loading={deleteMut.isPending}
         onConfirm={async () => {

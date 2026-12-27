@@ -22,6 +22,7 @@ import { PageHeader } from "@/components/app/page-header";
 import { StatusBadge } from "@/components/app/status-badge";
 import { EmptyState } from "@/components/app/empty-state";
 import { LoadingState } from "@/components/app/loading-state";
+import { useI18n } from "@/i18n/use-i18n";
 
 /** 展示行：契约 SysUser（status 为字符串三态 active/invited/disabled）。
  * 批 24 simplify：StatusBadge 默认文案（启用/已邀请/已禁用）与本页一致，labels 不再传。 */
@@ -33,6 +34,7 @@ interface UserRow {
 }
 
 export default function AdminUsersPage() {
+  const { t } = useI18n();
   const [searchInput, setSearchInput] = useState("");
   const [query, setQuery] = useState("");
 
@@ -45,14 +47,11 @@ export default function AdminUsersPage() {
 
   return (
     <div className="space-y-6" data-fn="M01.F05.I01">
-      <PageHeader
-        title="用户管理"
-        description="全平台用户（sys_user）只读视图：按用户名或邮箱模糊搜索。用户在各租户内的成员关系与角色在租户成员域维护。"
-      />
+      <PageHeader title={t("adminUsers.title")} description={t("adminUsers.description")} />
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-3">
-            <span>用户列表 ({users.length})</span>
+            <span>{t("adminUsers.listTitle", { count: users.length })}</span>
             <span className="flex items-center gap-2 font-normal">
               {/* 批 24 simplify：裸 input 换 ui Input（共享 border/focus 样式，批 21 时裸写的手工 Tailwind 退役） */}
               <Input
@@ -62,7 +61,7 @@ export default function AdminUsersPage() {
                 onKeyDown={(e) => {
                   if (e.key === "Enter") onSearch();
                 }}
-                placeholder="输入用户名或邮箱搜索"
+                placeholder={t("adminUsers.searchPlaceholder")}
                 className="h-8 w-64"
               />
               <Button
@@ -72,7 +71,7 @@ export default function AdminUsersPage() {
                 onClick={onSearch}
               >
                 <Search className="h-4 w-4" />
-                搜索
+                {t("common.search")}
               </Button>
             </span>
           </CardTitle>
@@ -81,14 +80,17 @@ export default function AdminUsersPage() {
           {list.isPending ? (
             <LoadingState />
           ) : users.length === 0 ? (
-            <EmptyState title="没有匹配的用户" description="换个用户名或邮箱关键词试试" />
+            <EmptyState
+              title={t("adminUsers.emptyTitle")}
+              description={t("adminUsers.emptyDescription")}
+            />
           ) : (
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>用户名</TableHead>
-                  <TableHead>邮箱</TableHead>
-                  <TableHead>状态</TableHead>
+                  <TableHead>{t("common.username")}</TableHead>
+                  <TableHead>{t("common.email")}</TableHead>
+                  <TableHead>{t("common.status")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
