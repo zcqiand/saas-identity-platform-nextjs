@@ -124,7 +124,7 @@ describe("登录页六语切换器", () => {
         name: "Deutsch",
       },
       es: {
-        title: "Plataforma de identidad SaaS multiinquilino y multiaplicación",
+        title: "Plataforma de identidad SaaS multiinquilino",
         name: "Español",
       },
     };

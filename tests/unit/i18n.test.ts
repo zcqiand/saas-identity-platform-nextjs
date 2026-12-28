@@ -84,6 +84,29 @@ describe("i18n 核心（六语目录 + 持久化）", () => {
     expect(getLocale()).toBe("zh-CN");
   });
 
+  it("文案长度预算：trim 目标键（2026-12-28 收尾批）各语不超预算", () => {
+    // 预算 = trim 后正典值长度（逐键钉住）；当前超长值在 trim 前应红。
+    const BUDGETS: Record<string, number> = {
+      "en:clients.description": 102,
+      "en:login.description.oauth": 82,
+      "de:clients.description": 94,
+      "de:login.description.oauth": 96,
+      "de:login.description.default": 64,
+      "de:login.error.locked": 53,
+      "es:clients.description": 99,
+      "es:login.description.oauth": 82,
+      "es:login.description.default": 55,
+      "es:login.title": 43,
+      "es:shell.title": 43,
+      "ja:clients.description": 52,
+    };
+    for (const [key, budget] of Object.entries(BUDGETS)) {
+      const [locale, msgKey] = key.split(":") as ["en" | "ja" | "de" | "es", string];
+      const value = MESSAGES[locale][msgKey as keyof (typeof MESSAGES)["en"]];
+      expect(value.length, `${key} 超预算`).toBeLessThanOrEqual(budget);
+    }
+  });
+
   it("占位符参数替换与未知键回退", () => {
     expect(formatMessage("a {x} b {y}", { x: 1, y: "ok" })).toBe("a 1 b ok");
     expect(formatMessage("no params")).toBe("no params");

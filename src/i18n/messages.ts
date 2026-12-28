@@ -477,7 +477,7 @@ const en: Record<MessageKey, string> = {
   "backend.switch": "Switch backend",
   "login.title": "SaaS Multi-Tenant Multi-App Identity Platform",
   "login.description.oauth":
-    "An external application is requesting sign-in via SSO. You will be returned automatically after signing in.",
+    "An external app is requesting sign-in via SSO. You will be returned automatically.",
   "login.description.default": "Sign in to the admin console with your username and password",
   "login.username": "Username",
   "login.password": "Password",
@@ -602,7 +602,7 @@ const en: Record<MessageKey, string> = {
   "tenants.toastDeleted": "Tenant deleted",
   "clients.title": "Applications",
   "clients.description":
-    "Platform-level business applications (also serving as OAuth clients). Each application has a menu tree; tenants subscribe to applications and then grant menus to roles within the tenant.",
+    "Business apps that double as OAuth clients. Tenants subscribe to an app and assign its menus to roles.",
   "clients.create": "New Application",
   "clients.emptyTitle": "No applications yet",
   "clients.emptyDescription": "Create the first application to host menus",
@@ -837,7 +837,7 @@ const ja: Record<MessageKey, string> = {
   "tenants.toastDeleted": "テナントを削除しました",
   "clients.title": "アプリ保守",
   "clients.description":
-    "プラットフォームレベルの業務アプリ（OAuth client も兼ねます）。各アプリにはメニューツリーがあり、テナントは購読してアプリを取得し、テナント内でロールにメニューを配分します。",
+    "業務アプリ（OAuth client 兼用）。テナントはアプリを購読し、メニューをロールに割り当てます。",
   "clients.create": "新規アプリ",
   "clients.emptyTitle": "アプリはまだありません",
   "clients.emptyDescription": "メニューを収容する最初のアプリを作成してください",
@@ -946,9 +946,8 @@ const de: Record<MessageKey, string> = {
   "backend.switch": "Backend wechseln",
   "login.title": "SaaS Identity-Plattform für mehrere Mandanten und Apps",
   "login.description.oauth":
-    "Eine externe Anwendung fordert die Anmeldung über SSO an. Nach der Anmeldung werden Sie automatisch zurückgeleitet.",
-  "login.description.default":
-    "Melden Sie sich mit Benutzername und Passwort an der Verwaltungskonsole an",
+    "Eine externe Anwendung fordert die Anmeldung über SSO an. Sie werden automatisch zurückgeleitet.",
+  "login.description.default": "Mit Benutzername und Passwort an der Verwaltungskonsole anmelden",
   "login.username": "Benutzername",
   "login.password": "Passwort",
   "login.passwordPlaceholder": "Passwort eingeben",
@@ -965,7 +964,7 @@ const de: Record<MessageKey, string> = {
     "In der Anmeldeantwort fehlt ein Token. Bitte wenden Sie sich an Ihren Administrator.",
   "login.error.oauthReturnUrl": "OAuth-Rücksprung-URL konnte nicht erstellt werden",
   "login.error.oauthAuthorize": "OAuth-Autorisierung fehlgeschlagen. Bitte erneut versuchen.",
-  "login.error.locked": "Das Konto ist gesperrt. Bitte versuchen Sie es in 15 Minuten erneut.",
+  "login.error.locked": "Konto gesperrt. Bitte in 15 Minuten erneut versuchen.",
   "login.error.invalidCredentials": "Benutzername oder Passwort ist falsch",
   "login.error.backendUnreachable": "Backend nicht erreichbar ({target}): {message}",
   "shell.title": "SaaS Identity-Plattform für mehrere Mandanten und Apps",
@@ -1072,7 +1071,7 @@ const de: Record<MessageKey, string> = {
   "tenants.toastDeleted": "Mandant gelöscht",
   "clients.title": "Anwendungsverwaltung",
   "clients.description":
-    "Plattformweite Geschäftsanwendungen (dienen zugleich als OAuth-Clients). Jede Anwendung hat einen Menübaum; Mandanten abonnieren Anwendungen und verteilen die Menüs dann an Rollen innerhalb des Mandanten.",
+    "Fachanwendungen als OAuth-Clients. Mandanten abonnieren Apps und weisen deren Menüs Rollen zu.",
   "clients.create": "Neue Anwendung",
   "clients.emptyTitle": "Noch keine Anwendungen",
   "clients.emptyDescription": "Erste Anwendung erstellen, um Menüs zu hosten",
@@ -1182,11 +1181,10 @@ const de: Record<MessageKey, string> = {
 const es: Record<MessageKey, string> = {
   "language.switch": "Idioma",
   "backend.switch": "Cambiar backend",
-  "login.title": "Plataforma de identidad SaaS multiinquilino y multiaplicación",
+  "login.title": "Plataforma de identidad SaaS multiinquilino",
   "login.description.oauth":
-    "Una aplicación externa solicita iniciar sesión mediante SSO. Volverá automáticamente tras iniciar sesión.",
-  "login.description.default":
-    "Inicie sesión en la consola de administración con su usuario y contraseña",
+    "Una aplicación externa solicita inicio de sesión vía SSO. Volverá automáticamente.",
+  "login.description.default": "Inicie sesión en la consola con su usuario y contraseña",
   "login.username": "Usuario",
   "login.password": "Contraseña",
   "login.passwordPlaceholder": "Introduzca la contraseña",
@@ -1206,7 +1204,7 @@ const es: Record<MessageKey, string> = {
   "login.error.locked": "La cuenta está bloqueada. Inténtelo de nuevo en 15 minutos.",
   "login.error.invalidCredentials": "Usuario o contraseña incorrectos",
   "login.error.backendUnreachable": "Backend inaccesible ({target}): {message}",
-  "shell.title": "Plataforma de identidad SaaS multiinquilino y multiaplicación",
+  "shell.title": "Plataforma de identidad SaaS multiinquilino",
   "breadcrumb.home": "Inicio",
   "nav.group.users": "Administración de usuarios",
   "nav.group.tenants": "Administración de inquilinos",
@@ -1311,7 +1309,7 @@ const es: Record<MessageKey, string> = {
   "tenants.toastDeleted": "Inquilino eliminado",
   "clients.title": "Mantenimiento de aplicaciones",
   "clients.description":
-    "Aplicaciones de negocio a nivel de plataforma (también actúan como cliente OAuth). Cada aplicación tiene un árbol de menús; los inquilinos se suscriben a las aplicaciones y luego distribuyen menús a los roles dentro del inquilino.",
+    "Aplicaciones que actúan como clientes OAuth. Los inquilinos suscriben apps y asignan menús a roles.",
   "clients.create": "Nueva aplicación",
   "clients.emptyTitle": "Aún no hay aplicaciones",
   "clients.emptyDescription": "Cree la primera aplicación para alojar menús",

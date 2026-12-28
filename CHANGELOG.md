@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+- feat(i18n): **六语文案长度 trim（2026-12-28 人批收尾批 Task 4，TDD red-first，全门 L0-L5 exit 0）**——用户批注「界面文案明显过长」的 messages.ts 侧收口：11 条超长值换短版正典（en clients.description 186→102 / login.description.oauth 107→82；de clients.description 197→94 / login.description.oauth 130→96 / login.description.default 74→64 / login.error.locked 68→53；es clients.description 203→99 / login.description.oauth 110→82 / login.description.default 73→55 / **login.title + shell.title 61→43「Plataforma de identidad SaaS multiinquilino」**；ja clients.description 84→52）；键集合/占位符集合不动（i18n 单测既有两断言零改动通过）。测试：`tests/unit/i18n.test.ts` 增逐键预算断言 1 例（12 预算行，= trim 后正典值长度钉住；红证 L4 2026-12-28T21:44 → 出红区 → 实现 → 绿）；`tests/integration/login-i18n.test.tsx` es 标题钉值随批对齐。兄弟仓同步清单：无（messages.ts 为 saasp 独有；zh-CN/zh-TW 零改动）。
+
 - test(seeds)+fix(seeds): erp/crm 剔除回放第二批（2026-12-28 人裁，shared cc7e9a4；git grep 全仓扫描补漏）——三集成测试桩换锚 saas-console：role-menu-grant（APPS/MENUS_BY_APP 桩 erp→saas-console 0 菜单，切应用用例改锚「暂无菜单」空态）、tenant-applications-list（fixture 订阅行/客户端行 erp→saas-console，断言→SaaS 控制台）、user-menu（adminClients 桩四应用→两应用）；**prod 灌库源 `src/seeds/oauth_client.json` erp(…112)/crm(…113) 两块删除**（seed-db.mjs 直读，首批判只回放了钉数测试、灌库源漏网，本批补清，对齐 shared 正典 sortOrder 不重排）。全门 L0-L5 exit 0（37 文件/208 过 4 skip）。兄弟仓同步清单：saas-android AdminClientsViewModelTest 桩换真两应用同批；saas-swift 随「先放放」挂账。
 - test(seeds): erp/crm 剔除回放（2026-12-28 人裁，shared cc7e9a4）——app-switch 应用下拉 4→2、three-way grants 3→2 两处钉数对齐新 base 口径；manifest 三处 count 同步在 shared 侧。
 - chore(gen-shared): marker 刷至 shared ff07347（2026-12-28 CT SSOT §3 staleness 收账）——本批 shared i18n 种子 B 案推进的机械连带，gen 复跑生成物零 diff，仅补 marker 同步账。
