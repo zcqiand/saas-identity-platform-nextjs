@@ -694,7 +694,9 @@
         "output\\saas-identity-platform-contract-test\\tests\\tenant-applications.test.ts:3956 (path)",
         "output\\saas-identity-platform-contract-test\\tests\\tenant-applications.test.ts:7439 (path)"
       ],
-      "entry": []
+      "entry": [
+        "src/app/admin/clients/page.tsx"
+      ]
     },
     "M04.F01.I03": {
       "name": "OAuth 应用详情",
@@ -714,7 +716,9 @@
       "flows": [],
       "designs": [],
       "tests": [],
-      "entry": []
+      "entry": [
+        "src/app/admin/clients/page.tsx"
+      ]
     },
     "M04.F01.I05": {
       "name": "删除 OAuth 应用",
@@ -724,7 +728,9 @@
       "flows": [],
       "designs": [],
       "tests": [],
-      "entry": []
+      "entry": [
+        "src/app/admin/clients/page.tsx"
+      ]
     },
     "M04.F01.I06": {
       "name": "公共 client 元数据",
@@ -817,8 +823,7 @@
         "output\\saas-identity-platform-contract-test\\tests\\client-menus-write.test.ts:1047 (path)"
       ],
       "entry": [
-        "src/app/admin/clients/[clientId]/menus/page.tsx",
-        "src/app/admin/clients/page.tsx"
+        "src/app/admin/clients/[clientId]/menus/page.tsx"
       ]
     },
     "M04.F04.I03": {
@@ -840,8 +845,7 @@
       "designs": [],
       "tests": [],
       "entry": [
-        "src/app/admin/clients/[clientId]/menus/page.tsx",
-        "src/app/admin/clients/page.tsx"
+        "src/app/admin/clients/[clientId]/menus/page.tsx"
       ]
     },
     "M04.F04.I05": {
@@ -853,8 +857,7 @@
       "designs": [],
       "tests": [],
       "entry": [
-        "src/app/admin/clients/[clientId]/menus/page.tsx",
-        "src/app/admin/clients/page.tsx"
+        "src/app/admin/clients/[clientId]/menus/page.tsx"
       ]
     },
     "M04.F04.I06": {

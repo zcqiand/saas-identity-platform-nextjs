@@ -20,10 +20,9 @@ vi.mock("@/api/endpoints", () => {
     useAdminClientsListClients: () =>
       ok({
         data: {
+          // 2026-12-28 人裁 erp/crm 剔除：种子仅剩两应用
           items: [
             { id: "a1", clientId: "lab-management", clientName: "实验室管理" },
-            { id: "a2", clientId: "erp", clientName: "ERP" },
-            { id: "a3", clientId: "crm", clientName: "CRM" },
             { id: "a4", clientId: "saas-console", clientName: "控制台" },
           ],
         },

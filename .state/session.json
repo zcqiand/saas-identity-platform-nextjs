@@ -1,20 +1,27 @@
 {
-  "current_task": "OAuth 回跳 backend 参数发送端批收官（2026-12-13 人裁「回传 backend 参数接线」）",
+  "schema": 1,
+  "project": "saas-identity-platform-nextjs",
+  "updated_at": "2026-12-28",
+  "current_task": "六语内页波（0ed0e67）+ erp/crm 剔除消费端回放（59c991b）双落账；master ahead 8 待 push",
   "done": [
-    "发送端实现：新件 src/lib/sso-return-url.ts buildSsoReturnUrl(redirectUri, code, state)（code/state 透传 + ?backend=<getSelectedBackend()> 随行，SSR \"\" 省略键）；登录页三条回跳路径（auto-return / oauthReturn 提交后 / 跳板 authorize 后）统一改走构造器",
-    "tests/integration/sso-return-url.test.ts 单测 3 例 + login-sso-return-backend.test.tsx 接线 2 例，红先（L3 红证 TS2307）→绿；全门 L0-L5 exit 0",
-    "接收端正典=lab-nextjs（?backend= 落地+记账重走）；CHANGELOG [Unreleased] 首条 + 切换器总账 1.A⑰/1.C-5 登记"
+    "i18n 内核（messages/use-i18n/localStorage saas.locale + cookie 回退 + html lang）+ LanguageSwitcher + 登录试点 + 内页波 8 控制台页 + 共享组件 t() 化落账",
+    "种子计数断言回 base 口径；2026-12-28 人裁 erp/crm 剔除随 shared cc7e9a4 同批回放（59c991b）：app-switch 种子 4→2、three-way grants 3→2（tests/integration 两文件）；门 L0-L5 exit 0",
+    "marker 两轮刷新：cc78da1（ff07347）→ 74d34a2（cc7e9a4），均零 diff",
+    "本仓曾留在 feat/ui-review-anchor-fix 分支——已收编，现 master ahead 8、分支保留未删"
   ],
-  "next": "1.C-5 镜像波挂账：saas-react/vue/angular 发送端镜像（各自 OAuth 回跳构造点接 helper，构造点形状先读仓现况）；接收端 lab-react/vue/angular 回放挂 lab-nextjs 清单",
+  "next": [
+    "push 归用户（master ahead 8）；suite gitlink 推进随 push 落账",
+    "兄弟仓镜像波：saas react/vue/angular 登录+i18n 内核+buildSsoReturnUrl locale 随行——react/vue 有前会话在途未提交件，apps 面已缩 4→2 需随波对齐（react/vue 的 AppSwitcher 类组件若钉 apps 数会红）",
+    "feat/ui-review-anchor-fix 分支删除与否待人裁（内容已全在 master）"
+  ],
   "open_questions": [],
   "dont": [
-    "route handler 顶层禁 requireEnv（Docker build 崩）；必须惰性求值",
-    "tenant 域映射唯一正本在 @/lib/status；seed-db DATABASE_URL 禁兜底默认（护栏钉 tests/seed-db-no-fallback.test.ts 守着）",
-    "私有 scripts/seed-db.mjs 是 prod 镜像首启灌库面——tenant 映射改动必须与 shared 同批，测试经 dynamic import 钉面",
-    "tests/ 静态钉面脚本要 fs 读源码：默认 jsdom 环境 import.meta.url 是 http scheme，文件首行加 // @vitest-environment node",
-    "回跳构造统一走 buildSsoReturnUrl——新的回跳路径禁手拼 URL 漏 backend 参数"
+    "本仓/多个 output 仓会滞留特性分支——提交前必看 branch -vv",
+    "测试数据面走 tests/setup.ts 直读 shared seeds/（MSW_SEEDS 命名是历史遗留，实为直连）——shared seeds/ 改口径时本仓计数断言同批对齐",
+    "后台 Bash 跑长命令必须自带绝对 cd"
   ],
-  "last_gate_passed_at": "2026-12-13 (L0-L5 全绿)",
+  "last_gate_passed_at": "2026-12-28 (L0-L5 全绿 ×2)",
   "active_branch": "master",
-  "last_session_summary": "OAuth 回跳 ?backend= 发送端（12-13 人裁）：切换器选择随回跳传给 RP，lab 侧三度报告「选 aspnetcore 仍打 nextjs」根因闭环"
+  "last_session_summary": "六语内页波 + erp/crm 剔除回放双落账；ahead 8 待 push；镜像波挂账",
+  "note_2026_12_28_gate_close": "收工门 --all 定性收官；saas-swift 用户搁置（Mac 离网）"
 }

@@ -8,9 +8,11 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { TestProviders, queryResult, mutStub } from "../state-helpers";
 import RoleMenuGrantPage from "../../src/app/tenants/[tenantId]/roles/[roleId]/menus/page";
 
+// 2026-12-28 人裁 erp/crm 剔除：种子仅剩 lab-management（28 项菜单）与
+// saas-console（0 项）两应用——切应用用例改锚 saas-console 空态。
 const APPS = [
   { id: "a1", clientId: "lab-management", clientName: "Lab 管理端" },
-  { id: "a2", clientId: "erp", clientName: "ERP 系统" },
+  { id: "a2", clientId: "saas-console", clientName: "SaaS 控制台" },
 ];
 
 const MENUS_BY_APP: Record<string, Array<Record<string, unknown>>> = {
@@ -19,7 +21,7 @@ const MENUS_BY_APP: Record<string, Array<Record<string, unknown>>> = {
     { id: "m-lab-2", title: "用户管理", path: "/sys/users", parentId: "m-lab-1", sortOrder: 1 },
     { id: "m-lab-3", title: "角色管理", path: "/sys/roles", parentId: "m-lab-1", sortOrder: 2 },
   ],
-  erp: [{ id: "m-erp-1", title: "ERP菜单", path: "/erp", parentId: "", sortOrder: 2 }],
+  "saas-console": [],
 };
 
 const ROLE = { id: "r1", roleCode: "admin", roleName: "租户管理员" };
@@ -73,7 +75,7 @@ describe("角色菜单授权（批 14/15）", () => {
     renderPage();
     expect(screen.queryByTestId("role-grant-app-select")).toBeNull();
     const rows = await screen.findAllByTestId("menu-grant-row");
-    expect(rows).toHaveLength(3); // lab 3；ERP 不出现
+    expect(rows).toHaveLength(3); // lab 3；无菜单应用不混入
     expect(screen.getByText("系统管理")).toBeTruthy();
     expect(screen.queryByText("ERP菜单")).toBeNull();
     expect(screen.queryByText("当前授权摘要")).toBeNull();
@@ -91,17 +93,19 @@ describe("角色菜单授权（批 14/15）", () => {
     expect(rows[2]!.textContent).toContain("角色管理");
   });
 
-  // 批 20：头部应用切换器选中项即数据源——localStorage 预置 erp → 显示 ERP 菜单
-  it("跟随头部应用切换器：选中 ERP 时显示 ERP 菜单", async () => {
+  // 批 20：头部应用切换器选中项即数据源——2026-12-28 人裁 erp/crm 剔除后
+  // 切应用用例改锚 saas-console（种子无菜单）空态。
+  it("跟随头部应用切换器：选中 saas-console 时渲染暂无菜单空态", async () => {
     window.localStorage.setItem(
       "saas.selected.app",
-      JSON.stringify({ id: "erp", name: "ERP 系统" }),
+      JSON.stringify({ id: "saas-console", name: "SaaS 控制台" }),
     );
     try {
       renderPage();
-      expect(await screen.findByText("ERP菜单")).toBeTruthy();
+      expect(await screen.findByText("暂无菜单")).toBeTruthy();
       expect(screen.queryByText("系统管理")).toBeNull();
-      expect(screen.getAllByTestId("menu-grant-row")).toHaveLength(1);
+      expect(screen.queryAllByTestId("menu-grant-row")).toHaveLength(0);
+      expect(screen.getByText("SaaS 控制台")).toBeTruthy();
     } finally {
       window.localStorage.clear();
     }

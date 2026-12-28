@@ -17,11 +17,18 @@ const { state } = vi.hoisted(() => ({
         expireTime: "2027-01-01T00:00:00Z",
         createdAt: "2026-01-20T08:00:00Z",
       },
-      { id: "t2", tenantId: "abc", clientId: "erp", status: 0, createdAt: "2026-02-14T09:30:00Z" },
+      // 2026-12-28 人裁 erp/crm 剔除：订阅目标改 saas-console（唯一可订阅应用）
+      {
+        id: "t2",
+        tenantId: "abc",
+        clientId: "saas-console",
+        status: 0,
+        createdAt: "2026-02-14T09:30:00Z",
+      },
     ],
     clients: [
       { id: "c1", clientId: "lab-management", clientName: "建筑工程实验室管理系统" },
-      { id: "c2", clientId: "erp", clientName: "企业资源计划系统" },
+      { id: "c2", clientId: "saas-console", clientName: "SaaS 控制台" },
     ] as Array<Record<string, string>>,
   },
 }));
@@ -46,7 +53,13 @@ describe("M00.F05 租户应用", () => {
         expireTime: "2027-01-01T00:00:00Z",
         createdAt: "2026-01-20T08:00:00Z",
       },
-      { id: "t2", tenantId: "abc", clientId: "erp", status: 0, createdAt: "2026-02-14T09:30:00Z" },
+      {
+        id: "t2",
+        tenantId: "abc",
+        clientId: "saas-console",
+        status: 0,
+        createdAt: "2026-02-14T09:30:00Z",
+      },
     ];
   });
 
@@ -87,7 +100,7 @@ describe("M00.F05 租户应用", () => {
       </TestProviders>,
     );
     await screen.findByText("建筑工程实验室管理系统");
-    expect(screen.getByText("企业资源计划系统")).toBeTruthy();
+    expect(screen.getByText("SaaS 控制台")).toBeTruthy();
     expect(screen.getAllByTestId("tenant-app-row")).toHaveLength(2);
     expect(screen.getByText("启用")).toBeTruthy();
     expect(screen.getByText("待激活")).toBeTruthy();
