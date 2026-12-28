@@ -56,12 +56,12 @@ describe("AppSwitcher 顶部栏应用下拉", () => {
     expect(tenant.compareDocumentPosition(app) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it("点开列出平台应用（种子 4 个），点选后触发文案切到该应用名", async () => {
+  it("点开列出平台应用（种子 2 个：2026-12-28 人裁 erp/crm 剔除），点选后触发文案切到该应用名", async () => {
     renderShell();
     const trigger = await screen.findByTestId("app-switcher");
     openMenu(trigger);
     const options = await screen.findAllByTestId("app-option");
-    expect(options.length).toBe(4);
+    expect(options.length).toBe(2);
     const firstName = options[0]!.querySelector('[data-testid="app-option-name"]')!.textContent!;
     fireEvent.click(options[0]!);
     await waitFor(() => {

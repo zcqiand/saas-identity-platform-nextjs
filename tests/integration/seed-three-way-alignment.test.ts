@@ -97,11 +97,11 @@ describe("role_menu_grants.tenantId 三方一致", () => {
   it.skip("shared TypeSpec 路径已废，整段 skip", () => {
     /* skip if !SHARED_TSP_AVAILABLE */
   });
-  it("msw sys_role_menu.json 3 条都带 tenantId", () => {
+  it("sys_role_menu.json 2 条都带 tenantId（2026-12-28 人裁 erp/crm 剔除，globex 14 菜单 grant 随退役）", () => {
     const grants = loadSeed("sys_role_menu.json") as Array<{
       tenantId?: string;
     }>;
-    expect(grants.length).toBe(3);
+    expect(grants.length).toBe(2);
     for (const g of grants) {
       expect(typeof g.tenantId).toBe("string");
     }
