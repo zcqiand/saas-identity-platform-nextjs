@@ -4,6 +4,7 @@
 
 ## [Unreleased]
 
+- test(seeds)+fix(seeds): erp/crm 剔除回放第二批（2026-12-28 人裁，shared cc7e9a4；git grep 全仓扫描补漏）——三集成测试桩换锚 saas-console：role-menu-grant（APPS/MENUS_BY_APP 桩 erp→saas-console 0 菜单，切应用用例改锚「暂无菜单」空态）、tenant-applications-list（fixture 订阅行/客户端行 erp→saas-console，断言→SaaS 控制台）、user-menu（adminClients 桩四应用→两应用）；**prod 灌库源 `src/seeds/oauth_client.json` erp(…112)/crm(…113) 两块删除**（seed-db.mjs 直读，首批判只回放了钉数测试、灌库源漏网，本批补清，对齐 shared 正典 sortOrder 不重排）。全门 L0-L5 exit 0（37 文件/208 过 4 skip）。兄弟仓同步清单：saas-android AdminClientsViewModelTest 桩换真两应用同批；saas-swift 随「先放放」挂账。
 - test(seeds): erp/crm 剔除回放（2026-12-28 人裁，shared cc7e9a4）——app-switch 应用下拉 4→2、three-way grants 3→2 两处钉数对齐新 base 口径；manifest 三处 count 同步在 shared 侧。
 - chore(gen-shared): marker 刷至 shared ff07347（2026-12-28 CT SSOT §3 staleness 收账）——本批 shared i18n 种子 B 案推进的机械连带，gen 复跑生成物零 diff，仅补 marker 同步账。
 - fix(login): **登录页语言切换器移到登录按钮下方（2026-12-27 用户令「切换语言要放到登录按钮下面」）**——`src/app/login/page.tsx` 把 `<LanguageSwitcher />` 从 `CardHeader`（用户名输入框上方）移到 `</form>` 之后、演示账号分隔区之前（`mt-4` 包裹）；切换器本体 `w-full` 与登录按钮同宽，布局不变形。登录 i18n 测试零改动全绿（仍按 `data-testid="language-switcher"` 定位）。兄弟仓同步清单：saas-react/vue/angular/flutter/swift、lab-swift 同批回放；已在按钮下方的 android/miniprogram/harmonyos/lab-flutter/react-native 不动。
