@@ -3,6 +3,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
   DEFAULT_LOCALE,
+  DEMO_USERNAME_BY_LOCALE,
   LOCALES,
   LOCALE_STORAGE_KEY,
   MESSAGES,
@@ -105,6 +106,16 @@ describe("i18n 核心（六语目录 + 持久化）", () => {
       const value = MESSAGES[locale][msgKey as keyof (typeof MESSAGES)["en"]];
       expect(value.length, `${key} 超预算`).toBeLessThanOrEqual(budget);
     }
+  });
+
+  it("演示账号映射：zh-CN→alice，其余→alice-<小写后缀>，六键齐全", () => {
+    expect(DEMO_USERNAME_BY_LOCALE["zh-CN"]).toBe("alice");
+    expect(DEMO_USERNAME_BY_LOCALE["en"]).toBe("alice-en");
+    expect(DEMO_USERNAME_BY_LOCALE["zh-TW"]).toBe("alice-tw");
+    expect(DEMO_USERNAME_BY_LOCALE["ja"]).toBe("alice-ja");
+    expect(DEMO_USERNAME_BY_LOCALE["de"]).toBe("alice-de");
+    expect(DEMO_USERNAME_BY_LOCALE["es"]).toBe("alice-es");
+    expect(LOCALES.every((l) => DEMO_USERNAME_BY_LOCALE[l])).toBe(true);
   });
 
   it("占位符参数替换与未知键回退", () => {

@@ -19,6 +19,18 @@ export const LANGUAGE_NAMES: Record<Locale, string> = {
   es: "Español",
 };
 
+/** 演示账号×语言映射（2026-12-31 登录页减负）：登录页演示 chip 跟随当前语言，
+ *  值须与 saas sys_user B 案 per-locale 演示用户逐字一致（alice-<suffix>）。
+ *  六键字面（勿推导——zh-CN 无后缀，其余小写短横线后缀），tests/unit/i18n.test.ts 钉全表。 */
+export const DEMO_USERNAME_BY_LOCALE: Record<Locale, string> = {
+  "zh-CN": "alice",
+  "zh-TW": "alice-tw",
+  en: "alice-en",
+  ja: "alice-ja",
+  de: "alice-de",
+  es: "alice-es",
+};
+
 const zhCN = {
   "language.switch": "界面语言",
   "backend.switch": "切换后端",

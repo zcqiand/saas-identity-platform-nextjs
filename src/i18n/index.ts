@@ -8,6 +8,7 @@ import { DEFAULT_LOCALE, LOCALES, MESSAGES, type Locale } from "./messages";
 
 export {
   DEFAULT_LOCALE,
+  DEMO_USERNAME_BY_LOCALE,
   LANGUAGE_NAMES,
   LOCALES,
   MESSAGES,
