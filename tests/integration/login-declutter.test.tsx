@@ -89,9 +89,7 @@ describe("登录页减负（2026-12-31）", () => {
   it("en 下演示账号 chip=alice-en，点击填进用户名框", async () => {
     renderLogin();
     pickLanguage("en");
-    await waitFor(() =>
-      expect(screen.getByText("Sign in to the admin console")).toBeTruthy(),
-    );
+    await waitFor(() => expect(screen.getByText("Sign in to the admin console")).toBeTruthy());
     const chip = screen.getByTestId("demo-account-chip");
     expect(chip.textContent).toBe("alice-en");
     fireEvent.click(chip);

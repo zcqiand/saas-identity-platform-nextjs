@@ -482,8 +482,7 @@ const en: Record<MessageKey, string> = {
   "language.switch": "Language",
   "backend.switch": "Switch backend",
   "login.title": "SaaS Multi-Tenant Multi-App Identity Platform",
-  "login.description.oauth":
-    "SSO sign-in — you will be returned automatically",
+  "login.description.oauth": "SSO sign-in — you will be returned automatically",
   "login.description.default": "Sign in to the admin console",
   "login.username": "Username",
   "login.password": "Password",
@@ -944,8 +943,7 @@ const de: Record<MessageKey, string> = {
   "language.switch": "Sprache",
   "backend.switch": "Backend wechseln",
   "login.title": "SaaS Identity-Plattform für mehrere Mandanten und Apps",
-  "login.description.oauth":
-    "SSO-Anmeldung – Sie werden automatisch zurückgeleitet",
+  "login.description.oauth": "SSO-Anmeldung – Sie werden automatisch zurückgeleitet",
   "login.description.default": "Bei der Admin-Konsole anmelden",
   "login.username": "Benutzername",
   "login.password": "Passwort",
