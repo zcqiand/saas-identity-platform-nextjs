@@ -23,7 +23,7 @@ import { getApiMode, getSelectedBackend } from "@/api/backend-config";
 import { BackendBadge } from "@/components/app/backend-badge";
 import { LanguageSwitcher } from "@/components/app/language-switcher";
 import { useSessionsLogin } from "@/api/endpoints/auth/auth";
-import { isLocale } from "@/i18n";
+import { DEMO_USERNAME_BY_LOCALE, isLocale } from "@/i18n";
 import { useI18n } from "@/i18n/use-i18n";
 import type { LoginResponse } from "@/api/endpoints.schemas";
 import { buildSsoReturnUrl } from "@/lib/sso-return-url";
@@ -34,18 +34,11 @@ import { useOAuthAuthorize } from "@/api/endpoints/oauth/oauth";
 import { toApiError } from "@/api/http-client";
 import { toast } from "sonner";
 
-const DEMO_ACCOUNTS = [
-  { username: "alice", tenant: "ACME Corp" },
-  { username: "bob", tenant: "ACME Corp" },
-  { username: "dave", tenant: "Globex Industries" },
-  { username: "eve", tenant: "Initech" },
-];
-
 export default function LoginPage() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const router = useRouter();
-  const { t, setLocale } = useI18n();
+  const { t, locale, setLocale } = useI18n();
   const { login } = useTenant();
   const apiMode = getApiMode();
   const [submitting, setSubmitting] = useState(false);
@@ -234,8 +227,15 @@ export default function LoginPage() {
       {/* 登录页独立于 AppShell（其内才有全局 <Toaster/>）——错误 toast 靠这里自挂 */}
       <Toaster />
       <Card className="w-full max-w-md shadow-lg">
+        {/* 2026-12-31 登录页减负（用户定）：切换器收右上角 compact 形态（选择
+            发生地仍在本页，1.B㉒），左侧只留标题+短描述 */}
         <CardHeader className="space-y-2">
-          <CardTitle className="break-words text-lg">{t("login.title")}</CardTitle>
+          <div className="flex items-start justify-between gap-3">
+            <CardTitle className="min-w-0 break-words text-lg">{t("login.title")}</CardTitle>
+            <div className="w-36 shrink-0">
+              <LanguageSwitcher />
+            </div>
+          </div>
           <CardDescription className="break-words">
             {oauthReturn ? t("login.description.oauth") : t("login.description.default")}
           </CardDescription>
@@ -270,36 +270,28 @@ export default function LoginPage() {
             </Button>
           </form>
 
-          {/* 2026-12-27 人裁：登录页选语言（六语，默认 zh-CN）移到登录按钮下方 */}
-          <div className="mt-4">
-            <LanguageSwitcher />
-          </div>
-
           <div className="mt-6 pt-4 border-t space-y-4">
-            <div className="rounded-md bg-amber-50 border border-amber-200 p-3 text-xs space-y-2">
-              <p className="font-medium text-amber-900">{t("login.demoTitle")}</p>
-              <ul className="space-y-1 text-amber-800">
-                <li className="flex items-center gap-2">
-                  <span className="shrink-0">{t("login.demoAccount")}</span>
-                  <code className="font-mono bg-white px-1.5 py-0.5 rounded border border-amber-200">
-                    alice
-                  </code>
-                </li>
-                <li className="flex items-center gap-2">
-                  <span className="shrink-0">{t("login.demoPassword")}</span>
-                  <code className="font-mono bg-white px-1.5 py-0.5 rounded border border-amber-200">
-                    dev123456
-                  </code>
-                </li>
-              </ul>
+            {/* 2026-12-31 减负：演示账号单行化，chip 跟随当前语言（B 案 per-locale
+                演示用户所见即所用），点击自动填进用户名框 */}
+            <div className="rounded-md bg-amber-50 border border-amber-200 px-3 py-2 text-xs flex items-center gap-2 text-amber-800">
+              <span className="shrink-0">{t("login.demoPrefix")}</span>
+              <button
+                type="button"
+                data-testid="demo-account-chip"
+                onClick={() => setUsername(DEMO_USERNAME_BY_LOCALE[locale])}
+                className="font-mono bg-white px-1.5 py-0.5 rounded border border-amber-200 hover:bg-amber-100"
+                title={t("login.username")}
+              >
+                {DEMO_USERNAME_BY_LOCALE[locale]}
+              </button>
+              <code className="font-mono bg-white px-1.5 py-0.5 rounded border border-amber-200">
+                dev123456
+              </code>
             </div>
 
             {/* 2026-09-12：静态 env 标签 → BackendBadge 切换器（dev 诊断，
                 选择持久化 localStorage，下一个请求即生效，含登录 POST 本身） */}
-            <div className="space-y-1">
-              <p className="break-words text-xs text-slate-400">{t("login.backendModeHint")}</p>
-              <BackendBadge variant="plain" />
-            </div>
+            <BackendBadge variant="plain" />
           </div>
         </CardContent>
       </Card>
