@@ -6,7 +6,7 @@
     "features": 14,
     "items": 55
   },
-  "warnings_total": 91,
+  "warnings_total": 89,
   "warnings": {
     "已上线但无设计映射": [
       "M00.F01.I01",
@@ -19,7 +19,6 @@
       "M00.F02.I03",
       "M00.F02.I04",
       "M00.F02.I05",
-      "M00.F02.I06",
       "M00.F02.I08",
       "M00.F03.I01",
       "M00.F03.I02",
@@ -63,7 +62,6 @@
       "M00.F01.I03",
       "M00.F01.I04",
       "M00.F01.I05",
-      "M00.F02.I06",
       "M00.F02.I08",
       "M01.F02.I01",
       "M01.F04.I03",
@@ -261,8 +259,8 @@
       ]
     },
     "M00.F02.I06": {
-      "name": "邀请成员",
-      "status": "已上线",
+      "name": "~~邀请成员~~",
+      "status": "已废弃",
       "type": "接口",
       "requirements": [
         "docs\\requirements\\REQ-2026-038-console-ga-and-user-admin.md"
@@ -275,8 +273,8 @@
       "entry": []
     },
     "M00.F02.I07": {
-      "name": "接受邀请",
-      "status": "规划",
+      "name": "~~接受邀请~~",
+      "status": "已废弃",
       "type": "接口",
       "requirements": [],
       "flows": [
